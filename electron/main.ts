@@ -8,6 +8,7 @@ import {
   type UtilityProcess,
 } from 'electron';
 import crypto from 'node:crypto';
+import fs from 'node:fs';
 import path from 'node:path';
 import type {
   ColumnInfo,
@@ -84,6 +85,14 @@ function sendWorkerRequest<T>(payload: Omit<WorkerRequest, 'requestId'>): Promis
   });
 }
 
+function resolveAppIconPath(): string | undefined {
+  const candidates = [
+    path.join(app.getAppPath(), 'build', 'icon.png'),
+    path.join(__dirname, '..', 'dist', 'icon.png'),
+  ];
+  return candidates.find((p) => fs.existsSync(p));
+}
+
 function createMainWindow(): void {
   mainWindow = new BrowserWindow({
     width: 1360,
@@ -92,6 +101,7 @@ function createMainWindow(): void {
     minHeight: 640,
     backgroundColor: '#0E1116',
     title: 'Pardus DB Studio',
+    icon: resolveAppIconPath(),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,

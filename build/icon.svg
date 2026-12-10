@@ -1,8 +1,40 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" fill="none">
-  <rect width="512" height="512" rx="112" fill="#0E1116"/>
-  <rect x="24" y="24" width="464" height="464" rx="92" stroke="#14B8A6" stroke-opacity="0.35" stroke-width="6"/>
-  <ellipse cx="256" cy="148" rx="124" ry="44" fill="#14B8A6" fill-opacity="0.18" stroke="#14B8A6" stroke-width="16"/>
-  <path d="M132 148V244C132 268.3 187.5 288 256 288C324.5 288 380 268.3 380 244V148" stroke="#14B8A6" stroke-width="16"/>
-  <path d="M132 244V348C132 372.3 187.5 392 256 392C324.5 392 380 372.3 380 348V244" stroke="#38BDF8" stroke-width="16"/>
-  <circle cx="356" cy="348" r="20" fill="#F59E0B"/>
+  <defs>
+    <radialGradient id="bgGrad" cx="50%" cy="35%" r="75%">
+      <stop offset="0%" stop-color="#172133"/>
+      <stop offset="100%" stop-color="#0E1116"/>
+    </radialGradient>
+    <linearGradient id="rimGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.7"/>
+      <stop offset="50%" stop-color="#14B8A6" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#F59E0B" stop-opacity="0.45"/>
+    </linearGradient>
+    <linearGradient id="cylStroke" x1="120" y1="100" x2="392" y2="412" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="55%" stop-color="#14B8A6"/>
+      <stop offset="100%" stop-color="#0D9488"/>
+    </linearGradient>
+    <linearGradient id="glassFill" x1="128" y1="112" x2="384" y2="396" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#14B8A6" stop-opacity="0.06"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="512" height="512" rx="112" fill="url(#bgGrad)"/>
+  <rect x="14" y="14" width="484" height="484" rx="100" stroke="url(#rimGrad)" stroke-width="4"/>
+
+  <!-- ER Connector Lines -->
+  <path d="M126 176H96V256H126" stroke="#38BDF8" stroke-opacity="0.55" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M386 256H416V336H386" stroke="#14B8A6" stroke-opacity="0.55" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Database Cylinder Stack -->
+  <ellipse cx="256" cy="148" rx="128" ry="44" fill="url(#glassFill)" stroke="url(#cylStroke)" stroke-width="14"/>
+  <path d="M128 148V228C128 252.3 185.3 272 256 272C326.7 272 384 252.3 384 228V148" fill="url(#glassFill)" stroke="url(#cylStroke)" stroke-width="14"/>
+  <path d="M128 228V304C128 328.3 185.3 348 256 348C326.7 348 384 328.3 384 304V228" fill="url(#glassFill)" stroke="url(#cylStroke)" stroke-width="14"/>
+  <path d="M128 304V372C128 396.3 185.3 416 256 416C326.7 416 384 396.3 384 372V304" fill="url(#glassFill)" stroke="url(#cylStroke)" stroke-width="14"/>
+
+  <!-- ER Nodes & Primary Key Spark -->
+  <circle cx="176" cy="242" r="9" fill="#38BDF8"/>
+  <circle cx="256" cy="322" r="9" fill="#14B8A6"/>
+  <path d="M348 198L358 218L378 228L358 238L348 258L338 238L318 228L338 218Z" fill="#F59E0B"/>
 </svg>

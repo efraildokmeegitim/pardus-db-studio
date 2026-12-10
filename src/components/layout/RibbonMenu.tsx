@@ -3,7 +3,6 @@ import {
   ArrowLeftRight,
   ChevronDown,
   ChevronUp,
-  Database,
   FileCode2,
   GitFork,
   HardDriveDownload,
@@ -102,7 +101,11 @@ export const RibbonMenu: React.FC = () => {
       <div className="h-8 px-2.5 flex items-center justify-between border-b border-border/70 bg-canvas/50">
         <div className="flex items-center gap-1">
           <div className="flex items-center gap-1.5 pr-3 mr-1 border-r border-border">
-            <Database className="w-3.5 h-3.5 text-accent" />
+            <img
+              src="./icon.png"
+              alt="Pardus DB Studio"
+              className="w-4 h-4 rounded-[4px] shrink-0"
+            />
             <span className="text-xs font-bold tracking-tight text-text-primary">
               Pardus DB Studio
             </span>

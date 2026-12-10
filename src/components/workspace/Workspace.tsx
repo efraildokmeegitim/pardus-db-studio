@@ -29,13 +29,20 @@ export const Workspace: React.FC = () => {
             <span>{t('welcome.phaseBadge')}</span>
           </div>
 
-          <div className="space-y-2">
-            <h1 className="text-2xl font-bold tracking-tight text-text-primary">
-              {t('welcome.title')}
-            </h1>
-            <p className="text-sm text-text-secondary leading-relaxed">
-              {t('welcome.description')}
-            </p>
+          <div className="flex items-center gap-4">
+            <img
+              src="./icon.png"
+              alt="Pardus DB Studio"
+              className="w-12 h-12 rounded-xl shadow-lg shadow-accent/15 border border-border/60 shrink-0"
+            />
+            <div className="space-y-1">
+              <h1 className="text-2xl font-bold tracking-tight text-text-primary">
+                {t('welcome.title')}
+              </h1>
+              <p className="text-sm text-text-secondary leading-relaxed">
+                {t('welcome.description')}
+              </p>
+            </div>
           </div>
 
           <div className="flex flex-wrap gap-3">

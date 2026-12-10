@@ -13,7 +13,7 @@ linux:
     - deb
     - AppImage
   category: Development
-  icon: build/icon.png
+  icon: build/icons
   desktop:
     entry:
       Name: Pardus DB Studio
