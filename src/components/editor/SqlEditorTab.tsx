@@ -7,6 +7,7 @@ import {
   Activity,
   AlertCircle,
   AlertTriangle,
+  BarChart3,
   Bookmark,
   BookmarkPlus,
   CheckCircle2,
@@ -21,6 +22,7 @@ import {
   SlidersHorizontal,
   Sparkles,
   Square,
+  Table2,
   Trash2,
   Wand2,
 } from 'lucide-react';
@@ -30,6 +32,7 @@ import { downloadBlob, exportToCsv, exportToJson } from '../../utils/exportData'
 import { generateSmartSql, getSmartPromptSuggestions } from '../../utils/smartSqlGenerator';
 import { analyzeSqlSafety, suggestJoinsForSql } from '../../utils/sqlSafety';
 import { DataGrid } from '../datagrid/DataGrid';
+import { ResultChartView } from '../datagrid/ResultChartView';
 import { VisualQueryBuilder } from './VisualQueryBuilder';
 
 // Pardus'ta çevrimdışı (CDN'siz) yerel Monaco paketini kullan
@@ -119,6 +122,7 @@ export const SqlEditorTab: React.FC<{ tabId: string }> = ({ tabId }) => {
   const [assistantPrompt, setAssistantPrompt] = useState('');
   const [confirmDangerSql, setConfirmDangerSql] = useState<string | null>(null);
   const [editorMode, setEditorMode] = useState<'code' | 'visual'>(state.mode ?? 'code');
+  const [resultView, setResultView] = useState<'table' | 'chart'>('table');
 
   const safetyWarnings = useMemo(() => analyzeSqlSafety(state.sql), [state.sql]);
   const dangerWarning = safetyWarnings.find((w) => w.requiresConfirmation);
@@ -633,12 +637,44 @@ export const SqlEditorTab: React.FC<{ tabId: string }> = ({ tabId }) => {
             ) : state.result ? (
               state.result.columns.length > 0 ? (
                 <>
-                  {state.result.truncated && (
-                    <div className="px-3 py-1.5 bg-warning/10 border-b border-warning/30 text-[11px] text-warning">
-                      {t('sqlEditor.truncatedWarning', { count: state.result.rowCount })}
+                  <div className="px-3 py-1 border-b border-border bg-surface/60 flex items-center justify-between text-[11px] shrink-0">
+                    <div className="inline-flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => setResultView('table')}
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded font-medium ${
+                          resultView === 'table'
+                            ? 'bg-accent/15 text-accent'
+                            : 'text-text-secondary hover:text-text-primary'
+                        }`}
+                      >
+                        <Table2 className="w-3 h-3" />
+                        {t('chart.tableView')}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setResultView('chart')}
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded font-medium ${
+                          resultView === 'chart'
+                            ? 'bg-accent/15 text-accent'
+                            : 'text-text-secondary hover:text-text-primary'
+                        }`}
+                      >
+                        <BarChart3 className="w-3 h-3" />
+                        {t('chart.chartView')}
+                      </button>
                     </div>
+                    {state.result.truncated && (
+                      <span className="text-warning">
+                        {t('sqlEditor.truncatedWarning', { count: state.result.rowCount })}
+                      </span>
+                    )}
+                  </div>
+                  {resultView === 'chart' ? (
+                    <ResultChartView columns={state.result.columns} rows={state.result.rows} />
+                  ) : (
+                    <DataGrid columns={state.result.columns} rows={state.result.rows} />
                   )}
-                  <DataGrid columns={state.result.columns} rows={state.result.rows} />
                 </>
               ) : (
                 <div className="p-4">

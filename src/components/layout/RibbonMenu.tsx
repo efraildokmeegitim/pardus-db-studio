@@ -5,6 +5,7 @@ import {
   Database,
   FileCode2,
   GitFork,
+  HardDriveDownload,
   Languages,
   LayoutDashboard,
   Moon,
@@ -63,6 +64,8 @@ export const RibbonMenu: React.FC = () => {
     toggleSidebar,
     toggleRibbon,
     setCommandPaletteOpen,
+    setBackupModalOpen,
+    setSchemaSearchOpen,
     openConnectionModal,
     createAndConnectSample,
     disconnectFrom,
@@ -192,6 +195,19 @@ export const RibbonMenu: React.FC = () => {
                 icon={<GitFork className="w-4 h-4 text-fk-cyan" />}
                 label={t('diagram.openDiagram')}
                 onClick={() => activeConnectionId && openDiagramTab(activeConnectionId)}
+              />
+              <RibbonDivider />
+              <RibbonBtn
+                disabled={!activeConnectionId}
+                icon={<HardDriveDownload className="w-4 h-4 text-accent" />}
+                label={t('backup.ribbonLabel')}
+                onClick={() => setBackupModalOpen(true)}
+              />
+              <RibbonBtn
+                disabled={!activeConnectionId}
+                icon={<Search className="w-4 h-4 text-fk-cyan" />}
+                label={t('schemaSearch.ribbonLabel')}
+                onClick={() => setSchemaSearchOpen(true)}
               />
             </>
           )}

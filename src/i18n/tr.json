@@ -95,7 +95,9 @@
     "copyCell": "Kopyala",
     "cellUpdated": "Hücre güncellendi.",
     "rowsDeleted": "Seçili satırlar silindi.",
-    "rowInserted": "Yeni satır eklendi."
+    "rowInserted": "Yeni satır eklendi.",
+    "generateMock": "+10 Test Verisi",
+    "mockGenerated": "{{count}} adet test verisi eklendi."
   },
   "stats": {
     "toggle": "İstatistikler",
@@ -234,6 +236,38 @@
     "loadingRelations": "İlişkili tablo kayıtları yükleniyor...",
     "selectRelated": "-- İlişkili kayıt seçin --",
     "requiredError": "'{{field}}' alanı zorunludur."
+  },
+  "importModal": {
+    "button": "İçe Aktar",
+    "title": "CSV / JSON İçe Aktar",
+    "pickFile": "CSV veya JSON dosyası seçmek için tıklayın",
+    "mappingTitle": "Kolon Eşleştirme",
+    "rowsDetected": "{{count}} satır algılandı",
+    "skipColumn": "-- Atla --",
+    "startImport": "İçe Aktarmayı Başlat",
+    "emptyFile": "Dosyada içe aktarılacak veri bulunamadı.",
+    "noMapping": "En az bir kolon eşleştirilmelidir.",
+    "successToast": "{{count}} satır başarıyla içe aktarıldı."
+  },
+  "chart": {
+    "tableView": "Tablo",
+    "chartView": "Grafik",
+    "labelAxis": "Etiket (X)",
+    "valueAxis": "Değer (Y)",
+    "noNumericData": "Grafik çizimi için sonuçta en az bir sayısal kolon bulunmalıdır."
+  },
+  "backup": {
+    "ribbonLabel": "SQL Yedek",
+    "title": "Veritabanı SQL Yedeği (Dump)",
+    "includeSchema": "Tablo Yapıları (CREATE TABLE)",
+    "includeData": "Veriler (INSERT INTO)",
+    "generate": "Yedek Oluştur",
+    "hint": "Yedeklenecek {{count}} tablo hazır. 'Yedek Oluştur' butonuna tıklayın."
+  },
+  "schemaSearch": {
+    "ribbonLabel": "Şema Ara",
+    "placeholder": "Tüm tablo, kolon, veri tipi veya FK ilişkilerinde ara...",
+    "hint": "Aramaya başlamak için bir tablo, kolon veya veri tipi yazın (Ctrl+Shift+F)."
   },
   "dashboard": {
     "tabTitle": "Özet",

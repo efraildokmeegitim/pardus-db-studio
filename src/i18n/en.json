@@ -95,7 +95,9 @@
     "copyCell": "Copy",
     "cellUpdated": "Cell updated.",
     "rowsDeleted": "Selected rows deleted.",
-    "rowInserted": "New row inserted."
+    "rowInserted": "New row inserted.",
+    "generateMock": "+10 Mock Rows",
+    "mockGenerated": "Inserted {{count}} mock rows."
   },
   "stats": {
     "toggle": "Stats",
@@ -234,6 +236,38 @@
     "loadingRelations": "Loading related table records...",
     "selectRelated": "-- Select related record --",
     "requiredError": "Field '{{field}}' is required."
+  },
+  "importModal": {
+    "button": "Import",
+    "title": "Import CSV / JSON",
+    "pickFile": "Click to choose a CSV or JSON file",
+    "mappingTitle": "Column Mapping",
+    "rowsDetected": "{{count}} row(s) detected",
+    "skipColumn": "-- Skip --",
+    "startImport": "Start Import",
+    "emptyFile": "No rows found in the selected file.",
+    "noMapping": "Map at least one column to continue.",
+    "successToast": "Imported {{count}} row(s) successfully."
+  },
+  "chart": {
+    "tableView": "Table",
+    "chartView": "Chart",
+    "labelAxis": "Label (X)",
+    "valueAxis": "Value (Y)",
+    "noNumericData": "At least one numeric column is required to render a chart."
+  },
+  "backup": {
+    "ribbonLabel": "SQL Backup",
+    "title": "Database SQL Backup (Dump)",
+    "includeSchema": "Schema DDL (CREATE TABLE)",
+    "includeData": "Table Data (INSERT INTO)",
+    "generate": "Generate Dump",
+    "hint": "{{count}} table(s) ready. Click 'Generate Dump' to build the SQL backup."
+  },
+  "schemaSearch": {
+    "ribbonLabel": "Search Schema",
+    "placeholder": "Search across all tables, columns, types, or foreign keys...",
+    "hint": "Type a table, column, or data type to search (Ctrl+Shift+F)."
   },
   "dashboard": {
     "tabTitle": "Overview",

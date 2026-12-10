@@ -4,12 +4,14 @@ import {
   ChevronLeft,
   ChevronRight,
   Download,
+  FileUp,
   KeyRound,
   Link2,
   Loader2,
   Plus,
   RefreshCw,
   Search,
+  Sparkles,
   Table2,
   Trash2,
 } from 'lucide-react';
@@ -22,8 +24,10 @@ import {
   exportToJson,
   exportToSqlInsert,
 } from '../../utils/exportData';
+import { generateMockRows } from '../../utils/mockDataGenerator';
 import { ColumnStatsBar } from '../datagrid/ColumnStatsBar';
 import { DataGrid } from '../datagrid/DataGrid';
+import { ImportDataModal } from '../datagrid/ImportDataModal';
 import { SmartRecordFormModal } from '../datagrid/SmartRecordFormModal';
 
 interface TableTabViewProps {
@@ -39,6 +43,8 @@ export const TableTabView: React.FC<TableTabViewProps> = ({ connectionId, schema
 
   const [subTab, setSubTab] = useState<'data' | 'structure'>('data');
   const [showStats, setShowStats] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
+  const [generatingMock, setGeneratingMock] = useState(false);
   const [rowsResult, setRowsResult] = useState<TableRowsResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -153,6 +159,37 @@ export const TableTabView: React.FC<TableTabViewProps> = ({ connectionId, schema
     pushToast('success', t('tableView.cellUpdated'));
   };
 
+  const handleGenerateMockData = async () => {
+    setGeneratingMock(true);
+    try {
+      const fkPools: Record<string, unknown[]> = {};
+      for (const col of columns) {
+        if (col.isForeignKey && col.references) {
+          const res = await window.pardusDb.db.fetchTableRows(
+            connectionId,
+            col.references.targetSchema || schema,
+            col.references.targetTable,
+            { limit: 100, offset: 0 },
+          );
+          fkPools[col.name] = res.rows
+            .map((r) => r[col.references!.targetColumn])
+            .filter((v) => v !== undefined && v !== null);
+        }
+      }
+
+      const mockRows = generateMockRows(columns, 10, fkPools);
+      for (const row of mockRows) {
+        await window.pardusDb.db.insertRow(connectionId, schema, table, row);
+      }
+      await loadRows();
+      pushToast('success', t('tableView.mockGenerated', { count: mockRows.length }));
+    } catch (err) {
+      pushToast('error', err instanceof Error ? err.message : String(err));
+    } finally {
+      setGeneratingMock(false);
+    }
+  };
+
   const totalCount = rowsResult?.totalCount ?? 0;
   const rangeStart = totalCount === 0 ? 0 : offset + 1;
   const rangeEnd = Math.min(offset + limit, totalCount);
@@ -249,6 +286,25 @@ export const TableTabView: React.FC<TableTabViewProps> = ({ connectionId, schema
               >
                 <Plus className="w-3.5 h-3.5" />
                 {t('tableView.addRow')}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setImportOpen(true)}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-border bg-elevated hover:bg-canvas text-text-primary"
+              >
+                <FileUp className="w-3.5 h-3.5 text-fk-cyan" />
+                {t('importModal.button')}
+              </button>
+
+              <button
+                type="button"
+                disabled={generatingMock}
+                onClick={() => void handleGenerateMockData()}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-border bg-elevated hover:bg-canvas text-text-primary disabled:opacity-50"
+              >
+                <Sparkles className={`w-3.5 h-3.5 text-pk-gold ${generatingMock ? 'animate-spin' : ''}`} />
+                {t('tableView.generateMock')}
               </button>
 
               {pkCol && selectedPkValues.size > 0 && (
@@ -503,6 +559,19 @@ export const TableTabView: React.FC<TableTabViewProps> = ({ connectionId, schema
         initialValues={formState.initialValues}
         onSubmit={handleFormSubmit}
         onClose={() => setFormState((p) => ({ ...p, open: false }))}
+      />
+
+      <ImportDataModal
+        open={importOpen}
+        connectionId={connectionId}
+        schema={schema}
+        table={table}
+        columns={columns}
+        onImported={async (count) => {
+          await loadRows();
+          pushToast('success', t('importModal.successToast', { count }));
+        }}
+        onClose={() => setImportOpen(false)}
       />
     </main>
   );

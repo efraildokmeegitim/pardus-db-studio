@@ -7,7 +7,9 @@ import { StatusBar } from './components/layout/StatusBar';
 import { Workspace } from './components/workspace/Workspace';
 import { ConnectionModal } from './components/connection/ConnectionModal';
 import { CommandPalette } from './components/layout/CommandPalette';
+import { GlobalSchemaSearchModal } from './components/layout/GlobalSchemaSearchModal';
 import { ToastContainer } from './components/layout/ToastContainer';
+import { BackupDumpModal } from './components/workspace/BackupDumpModal';
 import { useT } from './i18n';
 import { useAppStore } from './store/useAppStore';
 
@@ -19,6 +21,7 @@ export const App: React.FC = () => {
     activeConnectionId,
     activeTabId,
     setCommandPaletteOpen,
+    setSchemaSearchOpen,
     openSqlTab,
     toggleSidebar,
     closeTab,
@@ -33,7 +36,10 @@ export const App: React.FC = () => {
       if (!(e.ctrlKey || e.metaKey)) return;
       const key = e.key.toLowerCase();
 
-      if (key === 'k') {
+      if (e.shiftKey && key === 'f' && activeConnectionId) {
+        e.preventDefault();
+        setSchemaSearchOpen(true);
+      } else if (key === 'k') {
         e.preventDefault();
         setCommandPaletteOpen(true);
       } else if (key === 'n' && activeConnectionId) {
@@ -50,7 +56,15 @@ export const App: React.FC = () => {
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeConnectionId, activeTabId, setCommandPaletteOpen, openSqlTab, toggleSidebar, closeTab]);
+  }, [
+    activeConnectionId,
+    activeTabId,
+    setCommandPaletteOpen,
+    setSchemaSearchOpen,
+    openSqlTab,
+    toggleSidebar,
+    closeTab,
+  ]);
 
   const activeConn = connections.find((c) => c.id === activeConnectionId);
   const isProduction = activeConn?.env === 'production';
@@ -77,6 +91,8 @@ export const App: React.FC = () => {
       <StatusBar />
       <ConnectionModal />
       <CommandPalette />
+      <GlobalSchemaSearchModal />
+      <BackupDumpModal />
       <ToastContainer />
     </div>
   );

@@ -83,6 +83,8 @@ interface AppState {
   connectionModalOpen: boolean;
   editingConnection: ConnectionConfig | null;
   commandPaletteOpen: boolean;
+  backupModalOpen: boolean;
+  schemaSearchOpen: boolean;
   toasts: ToastItem[];
   queryHistory: QueryHistoryItem[];
   savedSnippets: SqlSnippet[];
@@ -97,6 +99,8 @@ interface AppState {
   openConnectionModal: (editing?: ConnectionConfig | null) => void;
   closeConnectionModal: () => void;
   setCommandPaletteOpen: (open: boolean) => void;
+  setBackupModalOpen: (open: boolean) => void;
+  setSchemaSearchOpen: (open: boolean) => void;
   pushToast: (type: ToastItem['type'], message: string) => void;
   dismissToast: (id: string) => void;
   clearQueryHistory: () => void;
@@ -178,6 +182,8 @@ export const useAppStore = create<AppState>((set, get) => ({
   connectionModalOpen: false,
   editingConnection: null,
   commandPaletteOpen: false,
+  backupModalOpen: false,
+  schemaSearchOpen: false,
   toasts: [],
   queryHistory: loadStoredJson<QueryHistoryItem[]>('pardus-query-history', []),
   savedSnippets: loadStoredJson<SqlSnippet[]>('pardus-sql-snippets', []),
@@ -217,6 +223,10 @@ export const useAppStore = create<AppState>((set, get) => ({
   closeConnectionModal: () => set({ connectionModalOpen: false, editingConnection: null }),
 
   setCommandPaletteOpen: (commandPaletteOpen) => set({ commandPaletteOpen }),
+
+  setBackupModalOpen: (backupModalOpen) => set({ backupModalOpen }),
+
+  setSchemaSearchOpen: (schemaSearchOpen) => set({ schemaSearchOpen }),
 
   pushToast: (type, message) => {
     const id = crypto.randomUUID();
