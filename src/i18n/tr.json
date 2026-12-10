@@ -125,7 +125,14 @@
     "copySql": "SQL Kopyala",
     "copied": "Kopyalandı",
     "exportSql": ".sql İndir",
+    "exportPng": "PNG",
+    "exportSvg": "SVG",
     "applyToDb": "Canlı Veritabanına Uygula"
+  },
+  "export": {
+    "csv": "CSV",
+    "json": "JSON",
+    "sql": "SQL"
   },
   "statusBar": {
     "disconnected": "Bağlı değil",

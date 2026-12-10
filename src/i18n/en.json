@@ -125,7 +125,14 @@
     "copySql": "Copy SQL",
     "copied": "Copied",
     "exportSql": "Export .sql",
+    "exportPng": "PNG",
+    "exportSvg": "SVG",
     "applyToDb": "Apply to Database"
+  },
+  "export": {
+    "csv": "CSV",
+    "json": "JSON",
+    "sql": "SQL"
   },
   "statusBar": {
     "disconnected": "Disconnected",

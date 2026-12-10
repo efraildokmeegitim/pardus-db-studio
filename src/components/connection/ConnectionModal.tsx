@@ -155,11 +155,31 @@ export const ConnectionModal: React.FC = () => {
                 </label>
                 <select
                   value={driver}
-                  onChange={(e) => setDriver(e.target.value as DbDriverType)}
+                  onChange={(e) => {
+                    const nextDriver = e.target.value as DbDriverType;
+                    setDriver(nextDriver);
+                    if (!editingConnection) {
+                      if (nextDriver === 'postgres') {
+                        setPort(5432);
+                        setDatabase('postgres');
+                        setUsername('postgres');
+                      } else if (nextDriver === 'mysql') {
+                        setPort(3306);
+                        setDatabase('');
+                        setUsername('root');
+                      } else if (nextDriver === 'mssql') {
+                        setPort(1433);
+                        setDatabase('master');
+                        setUsername('sa');
+                      }
+                    }
+                  }}
                   className="w-full rounded-md border border-border bg-canvas px-2.5 py-2 text-text-primary focus:outline-none focus:border-accent"
                 >
                   <option value="sqlite">SQLite (v3)</option>
                   <option value="postgres">PostgreSQL (v12+)</option>
+                  <option value="mysql">MySQL / MariaDB</option>
+                  <option value="mssql">Microsoft SQL Server (MSSQL)</option>
                 </select>
               </div>
 

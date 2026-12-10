@@ -1,4 +1,6 @@
 import type { WorkerRequest, WorkerResponse } from '../../src/types/database';
+import { MssqlDriver } from './drivers/mssql';
+import { MysqlDriver } from './drivers/mysql';
 import { PostgresDriver } from './drivers/postgres';
 import { SqliteDriver } from './drivers/sqlite';
 import type { DatabaseDriver } from './drivers/types';
@@ -11,6 +13,10 @@ function createDriver(driverType: string): DatabaseDriver {
       return new SqliteDriver();
     case 'postgres':
       return new PostgresDriver();
+    case 'mysql':
+      return new MysqlDriver();
+    case 'mssql':
+      return new MssqlDriver();
     default:
       throw new Error(`Bu sürücü henüz etkinleştirilmedi: ${driverType}`);
   }

@@ -3,6 +3,7 @@ import * as Dialog from '@radix-ui/react-dialog';
 import {
   ChevronLeft,
   ChevronRight,
+  Download,
   KeyRound,
   Link2,
   Loader2,
@@ -16,6 +17,12 @@ import {
 import { useT } from '../../i18n';
 import { useAppStore } from '../../store/useAppStore';
 import type { TableRowsResult } from '../../types/database';
+import {
+  downloadBlob,
+  exportToCsv,
+  exportToJson,
+  exportToSqlInsert,
+} from '../../utils/exportData';
 import { DataGrid } from '../datagrid/DataGrid';
 
 interface TableTabViewProps {
@@ -26,7 +33,8 @@ interface TableTabViewProps {
 
 export const TableTabView: React.FC<TableTabViewProps> = ({ connectionId, schema, table }) => {
   const t = useT();
-  const { columnsByTable, foreignKeysBySchema } = useAppStore();
+  const { connections, columnsByTable, foreignKeysBySchema } = useAppStore();
+  const driver = connections.find((c) => c.id === connectionId)?.driver ?? 'sqlite';
 
   const [subTab, setSubTab] = useState<'data' | 'structure'>('data');
   const [rowsResult, setRowsResult] = useState<TableRowsResult | null>(null);
@@ -231,6 +239,59 @@ export const TableTabView: React.FC<TableTabViewProps> = ({ connectionId, schema
                   <Trash2 className="w-3.5 h-3.5" />
                   {t('tableView.deleteSelected', { count: selectedPkValues.size })}
                 </button>
+              )}
+
+              {rowsResult && rowsResult.rows.length > 0 && (
+                <div className="flex items-center gap-1 ml-1">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      downloadBlob(
+                        `${table}.csv`,
+                        exportToCsv(rowsResult.columns, rowsResult.rows),
+                        'text/csv;charset=utf-8',
+                      )
+                    }
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded border border-border bg-elevated hover:bg-canvas text-[11px] text-text-secondary hover:text-text-primary"
+                  >
+                    <Download className="w-3 h-3" />
+                    {t('export.csv')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      downloadBlob(
+                        `${table}.json`,
+                        exportToJson(rowsResult.rows),
+                        'application/json;charset=utf-8',
+                      )
+                    }
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded border border-border bg-elevated hover:bg-canvas text-[11px] text-text-secondary hover:text-text-primary"
+                  >
+                    <Download className="w-3 h-3" />
+                    {t('export.json')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      downloadBlob(
+                        `${table}.sql`,
+                        exportToSqlInsert(
+                          driver,
+                          schema,
+                          table,
+                          rowsResult.columns,
+                          rowsResult.rows,
+                        ),
+                        'text/sql;charset=utf-8',
+                      )
+                    }
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded border border-border bg-elevated hover:bg-canvas text-[11px] text-text-secondary hover:text-text-primary"
+                  >
+                    <Download className="w-3 h-3" />
+                    {t('export.sql')}
+                  </button>
+                </div>
               )}
             </div>
 

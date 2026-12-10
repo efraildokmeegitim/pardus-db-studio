@@ -12,7 +12,8 @@ import {
   type Node,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
-import { Code2, LayoutGrid, Loader2, Plus, RefreshCw } from 'lucide-react';
+import { toPng, toSvg } from 'html-to-image';
+import { Code2, Image, LayoutGrid, Loader2, Plus, RefreshCw } from 'lucide-react';
 import { useT } from '../../i18n';
 import { useAppStore } from '../../store/useAppStore';
 import { generateDiagramDdl } from './ddlGenerator';
@@ -386,6 +387,20 @@ const DiagramCanvasInner: React.FC<DiagramCanvasInnerProps> = ({ connectionId, s
     await loadFromDatabase();
   };
 
+  const handleExportImage = async (format: 'png' | 'svg') => {
+    const viewport = document.querySelector('.react-flow__viewport') as HTMLElement | null;
+    if (!viewport) return;
+    const bg = theme === 'dark' ? '#0E1116' : '#F7F8FA';
+    const dataUrl =
+      format === 'png'
+        ? await toPng(viewport, { backgroundColor: bg, pixelRatio: 2 })
+        : await toSvg(viewport, { backgroundColor: bg });
+    const a = document.createElement('a');
+    a.href = dataUrl;
+    a.download = `er_diyagram_${schema}.${format}`;
+    a.click();
+  };
+
   const selectedNode = nodes.find((n) => n.id === selectedNodeId);
 
   return (
@@ -426,6 +441,24 @@ const DiagramCanvasInner: React.FC<DiagramCanvasInnerProps> = ({ connectionId, s
           <span className="text-[11px] text-text-muted hidden lg:inline">
             {t('diagram.dragHint')}
           </span>
+          <button
+            type="button"
+            onClick={() => void handleExportImage('png')}
+            className="inline-flex items-center gap-1 px-2 py-1.5 rounded-md border border-border bg-elevated hover:bg-canvas text-text-primary"
+          >
+            <Image className="w-3.5 h-3.5 text-text-secondary" />
+            {t('diagram.exportPng')}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => void handleExportImage('svg')}
+            className="inline-flex items-center gap-1 px-2 py-1.5 rounded-md border border-border bg-elevated hover:bg-canvas text-text-primary"
+          >
+            <Image className="w-3.5 h-3.5 text-text-secondary" />
+            {t('diagram.exportSvg')}
+          </button>
+
           <button
             type="button"
             onClick={() => setDdlOpen(true)}

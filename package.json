@@ -3,7 +3,8 @@
   "version": "0.1.0",
   "description": "Pardus DB Studio — Gelişmiş Veritabanı Yönetim ve Görsel ER Diyagram Uygulaması",
   "main": "dist-electron/main.js",
-  "author": "Pardus DB Studio",
+  "homepage": "https://www.pardus.org.tr/",
+  "author": "Pardus DB Studio <dev@pardus.org.tr>",
   "license": "MIT",
   "scripts": {
     "dev": "concurrently -k \"vite\" \"wait-on tcp:5188 && npm run build:electron && VITE_DEV_SERVER_URL=http://localhost:5188 electron .\"",
@@ -23,8 +24,11 @@
     "@tanstack/react-virtual": "^3.14.33",
     "@xyflow/react": "^13.0.3",
     "clsx": "^2.1.1",
+    "html-to-image": "^1.11.13",
     "lucide-react": "^0.511.0",
     "monaco-editor": "^0.58.0",
+    "mssql": "^12.8.4",
+    "mysql2": "^3.26.5",
     "pg": "^8.16.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
@@ -33,6 +37,7 @@
     "zustand": "^5.0.5"
   },
   "devDependencies": {
+    "@types/mssql": "^12.3.2",
     "@types/node": "^22.15.29",
     "@types/pg": "^8.11.11",
     "@types/react": "^18.3.23",

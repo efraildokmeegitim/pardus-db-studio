@@ -5,6 +5,7 @@ import { format as formatSql } from 'sql-formatter';
 import {
   AlertCircle,
   CheckCircle2,
+  Download,
   Loader2,
   Play,
   Sparkles,
@@ -12,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useT } from '../../i18n';
 import { useAppStore } from '../../store/useAppStore';
+import { downloadBlob, exportToCsv, exportToJson } from '../../utils/exportData';
 import { DataGrid } from '../datagrid/DataGrid';
 
 // Pardus'ta çevrimdışı (CDN'siz) yerel Monaco paketini kullan
@@ -226,9 +228,43 @@ export const SqlEditorTab: React.FC<{ tabId: string }> = ({ tabId }) => {
                 {t('sqlEditor.executionTime', { ms: state.result.executionTimeMs })}
               </span>
               {state.result.columns.length > 0 ? (
-                <span className="text-text-muted">
-                  {t('sqlEditor.rowsReturned', { count: state.result.rowCount })}
-                </span>
+                <>
+                  <span className="text-text-muted">
+                    {t('sqlEditor.rowsReturned', { count: state.result.rowCount })}
+                  </span>
+                  {state.result.rows.length > 0 && (
+                    <div className="flex items-center gap-1 font-sans">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          downloadBlob(
+                            'sorgu_sonucu.csv',
+                            exportToCsv(state.result!.columns, state.result!.rows),
+                            'text/csv;charset=utf-8',
+                          )
+                        }
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-border bg-elevated hover:bg-canvas text-[11px] text-text-secondary hover:text-text-primary"
+                      >
+                        <Download className="w-3 h-3" />
+                        {t('export.csv')}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          downloadBlob(
+                            'sorgu_sonucu.json',
+                            exportToJson(state.result!.rows),
+                            'application/json;charset=utf-8',
+                          )
+                        }
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-border bg-elevated hover:bg-canvas text-[11px] text-text-secondary hover:text-text-primary"
+                      >
+                        <Download className="w-3 h-3" />
+                        {t('export.json')}
+                      </button>
+                    </div>
+                  )}
+                </>
               ) : (
                 <span className="text-text-muted">
                   {t('sqlEditor.affectedRows', { count: state.result.affectedRows ?? 0 })}
