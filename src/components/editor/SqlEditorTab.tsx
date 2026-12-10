@@ -1,25 +1,32 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import * as Dialog from '@radix-ui/react-dialog';
 import Editor, { loader, type OnMount } from '@monaco-editor/react';
 import * as monaco from 'monaco-editor';
 import { format as formatSql } from 'sql-formatter';
 import {
   Activity,
   AlertCircle,
+  AlertTriangle,
   Bookmark,
   BookmarkPlus,
   CheckCircle2,
   Clock,
   Download,
   History,
+  Link2,
   Loader2,
   Play,
+  ShieldAlert,
   Sparkles,
   Square,
   Trash2,
+  Wand2,
 } from 'lucide-react';
 import { useT } from '../../i18n';
 import { useAppStore } from '../../store/useAppStore';
 import { downloadBlob, exportToCsv, exportToJson } from '../../utils/exportData';
+import { generateSmartSql, getSmartPromptSuggestions } from '../../utils/smartSqlGenerator';
+import { analyzeSqlSafety, suggestJoinsForSql } from '../../utils/sqlSafety';
 import { DataGrid } from '../datagrid/DataGrid';
 
 // Pardus'ta çevrimdışı (CDN'siz) yerel Monaco paketini kullan
@@ -64,6 +71,12 @@ export const SqlEditorTab: React.FC<{ tabId: string }> = ({ tabId }) => {
   const t = useT();
   const {
     theme,
+    tabs,
+    connections,
+    schemas,
+    tablesBySchema,
+    columnsByTable,
+    foreignKeysBySchema,
     sqlTabsState,
     queryHistory,
     savedSnippets,
@@ -76,6 +89,12 @@ export const SqlEditorTab: React.FC<{ tabId: string }> = ({ tabId }) => {
     clearQueryHistory,
     pushToast,
   } = useAppStore();
+
+  const currentTab = tabs.find((tb) => tb.id === tabId);
+  const currentConn = connections.find((c) => c.id === currentTab?.connectionId);
+  const activeSchema = schemas[0]?.name ?? 'main';
+  const allTables = useMemo(() => Object.values(tablesBySchema).flat(), [tablesBySchema]);
+  const allFks = useMemo(() => Object.values(foreignKeysBySchema).flat(), [foreignKeysBySchema]);
 
   const state = sqlTabsState[tabId] ?? {
     sql: '',
@@ -93,6 +112,20 @@ export const SqlEditorTab: React.FC<{ tabId: string }> = ({ tabId }) => {
   const [drawerTab, setDrawerTab] = useState<'history' | 'snippets'>('history');
   const [snippetTitle, setSnippetTitle] = useState('');
   const [savingSnippet, setSavingSnippet] = useState(false);
+  const [assistantOpen, setAssistantOpen] = useState(false);
+  const [assistantPrompt, setAssistantPrompt] = useState('');
+  const [confirmDangerSql, setConfirmDangerSql] = useState<string | null>(null);
+
+  const safetyWarnings = useMemo(() => analyzeSqlSafety(state.sql), [state.sql]);
+  const dangerWarning = safetyWarnings.find((w) => w.requiresConfirmation);
+  const joinSuggestions = useMemo(
+    () => suggestJoinsForSql(state.sql, allFks),
+    [state.sql, allFks],
+  );
+  const promptChips = useMemo(
+    () => getSmartPromptSuggestions(allTables, allFks),
+    [allTables, allFks],
+  );
 
   useEffect(() => {
     if (completionRegistered) return;
@@ -178,7 +211,33 @@ export const SqlEditorTab: React.FC<{ tabId: string }> = ({ tabId }) => {
   };
 
   const executeSelectedOrAll = () => {
+    const sqlToRun = getSelectedOrAllSql() ?? state.sql;
+    const warnings = analyzeSqlSafety(sqlToRun);
+    if (warnings.some((w) => w.requiresConfirmation)) {
+      setConfirmDangerSql(sqlToRun);
+      return;
+    }
     void runSqlInTab(tabId, getSelectedOrAllSql());
+  };
+
+  const handleGenerateFromPrompt = (promptText: string) => {
+    const cleaned = promptText.trim();
+    if (!cleaned) return;
+    const generated = generateSmartSql(
+      cleaned,
+      currentConn?.driver ?? 'sqlite',
+      activeSchema,
+      allTables,
+      columnsByTable,
+      allFks,
+    );
+    updateSqlText(tabId, generated.sql);
+    pushToast('info', `${t('sqlEditor.assistantGenerated')}: ${generated.explanation}`);
+  };
+
+  const handleInsertJoin = (joinClause: string) => {
+    const nextSql = state.sql.replace(/;\s*$/, '').trimEnd() + `\n${joinClause};`;
+    updateSqlText(tabId, nextSql);
   };
 
   const executeExplain = () => {
@@ -283,6 +342,19 @@ export const SqlEditorTab: React.FC<{ tabId: string }> = ({ tabId }) => {
             <BookmarkPlus className="w-3.5 h-3.5 text-pk-gold" />
             {t('sqlEditor.saveSnippet')}
           </button>
+
+          <button
+            type="button"
+            onClick={() => setAssistantOpen((v) => !v)}
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border text-xs font-medium transition-colors ${
+              assistantOpen
+                ? 'bg-accent/20 border-accent text-accent'
+                : 'border-accent/35 bg-accent/10 hover:bg-accent/20 text-accent'
+            }`}
+          >
+            <Wand2 className="w-3.5 h-3.5" />
+            {t('sqlEditor.assistantToggle')}
+          </button>
         </div>
 
         <div className="flex items-center gap-2.5 text-xs text-text-secondary">
@@ -357,6 +429,89 @@ export const SqlEditorTab: React.FC<{ tabId: string }> = ({ tabId }) => {
           </button>
         </div>
       </div>
+
+      {/* Akıllı SQL Asistanı Çubuğu */}
+      {assistantOpen && (
+        <div className="px-3 py-2.5 border-b border-accent/30 bg-accent/5 space-y-2 text-xs shrink-0">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleGenerateFromPrompt(assistantPrompt);
+            }}
+            className="flex items-center gap-2"
+          >
+            <Wand2 className="w-4 h-4 text-accent shrink-0" />
+            <input
+              autoFocus
+              type="text"
+              value={assistantPrompt}
+              onChange={(e) => setAssistantPrompt(e.target.value)}
+              placeholder={t('sqlEditor.assistantPlaceholder')}
+              className="flex-1 rounded-md border border-border bg-canvas px-3 py-1.5 text-text-primary placeholder:text-text-muted focus:outline-none focus:border-accent"
+            />
+            <button
+              type="submit"
+              disabled={!assistantPrompt.trim()}
+              className="px-3 py-1.5 rounded-md bg-accent hover:bg-accent-hover text-slate-950 font-semibold disabled:opacity-50"
+            >
+              {t('sqlEditor.assistantGenerate')}
+            </button>
+          </form>
+
+          {promptChips.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              {promptChips.map((chip) => (
+                <button
+                  key={chip}
+                  type="button"
+                  onClick={() => {
+                    setAssistantPrompt(chip);
+                    handleGenerateFromPrompt(chip);
+                  }}
+                  className="px-2 py-0.5 rounded-full border border-border bg-surface hover:border-accent/50 text-[11px] text-text-secondary hover:text-text-primary"
+                >
+                  {chip}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Canlı Güvenlik Kalkanı ve Akıllı JOIN Önerileri */}
+      {(dangerWarning || joinSuggestions.length > 0) && (
+        <div className="px-3 py-1.5 border-b border-border bg-surface/80 flex flex-wrap items-center justify-between gap-2 text-[11px] shrink-0">
+          <div className="flex items-center gap-2">
+            {dangerWarning && (
+              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-danger/15 border border-danger/30 text-danger font-medium">
+                <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
+                {dangerWarning.code === 'DESTRUCTIVE_NO_WHERE'
+                  ? t('sqlEditor.warnNoWhere')
+                  : t('sqlEditor.warnSchemaDrop')}
+              </span>
+            )}
+          </div>
+
+          {joinSuggestions.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-text-muted inline-flex items-center gap-1">
+                <Link2 className="w-3 h-3 text-fk-cyan" />
+                {t('sqlEditor.suggestedJoins')}:
+              </span>
+              {joinSuggestions.map((js) => (
+                <button
+                  key={js.label}
+                  type="button"
+                  onClick={() => handleInsertJoin(js.joinClause)}
+                  className="px-2 py-0.5 rounded border border-fk-cyan/35 bg-fk-cyan/10 hover:bg-fk-cyan/20 text-fk-cyan font-mono"
+                >
+                  {js.label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Hızlı Snippet Kaydetme Çubuğu */}
       {savingSnippet && (
@@ -564,6 +719,52 @@ export const SqlEditorTab: React.FC<{ tabId: string }> = ({ tabId }) => {
           </aside>
         )}
       </div>
+
+      {/* Tehlikeli Sorgu Onay Modalı */}
+      <Dialog.Root
+        open={Boolean(confirmDangerSql)}
+        onOpenChange={(open) => {
+          if (!open) setConfirmDangerSql(null);
+        }}
+      >
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 bg-black/65 z-50" />
+          <Dialog.Content className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-full max-w-md rounded-xl border border-danger/40 bg-surface p-5 shadow-2xl">
+            <div className="flex items-center gap-2.5 text-danger pb-3 border-b border-border">
+              <AlertTriangle className="w-5 h-5 shrink-0" />
+              <Dialog.Title className="text-sm font-semibold">
+                {t('sqlEditor.dangerConfirmTitle')}
+              </Dialog.Title>
+            </div>
+            <p className="mt-3 text-xs text-text-secondary leading-relaxed">
+              {t('sqlEditor.dangerConfirmDesc')}
+            </p>
+            <pre className="mt-3 max-h-36 overflow-auto rounded-lg border border-border bg-canvas p-2.5 font-mono text-[11px] text-text-primary">
+              {confirmDangerSql}
+            </pre>
+            <div className="mt-4 pt-3 border-t border-border flex justify-end gap-2 text-xs">
+              <button
+                type="button"
+                onClick={() => setConfirmDangerSql(null)}
+                className="px-3 py-1.5 rounded-md text-text-secondary hover:bg-elevated"
+              >
+                {t('common.cancel')}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const sql = confirmDangerSql;
+                  setConfirmDangerSql(null);
+                  if (sql) void runSqlInTab(tabId, sql);
+                }}
+                className="px-3.5 py-1.5 rounded-md bg-danger hover:bg-danger/90 text-white font-semibold"
+              >
+                {t('sqlEditor.dangerConfirmAction')}
+              </button>
+            </div>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
     </div>
   );
 };

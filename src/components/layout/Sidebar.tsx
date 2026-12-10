@@ -56,8 +56,22 @@ export const Sidebar: React.FC = () => {
     pushToast,
   } = useAppStore();
 
+  const [sidebarWidth, setSidebarWidth] = useState(288);
   const [expandedSchemas, setExpandedSchemas] = useState<Record<string, boolean>>({ main: true, public: true });
   const [expandedTables, setExpandedTables] = useState<Record<string, boolean>>({});
+
+  const handleStartSidebarResize = (e: React.MouseEvent) => {
+    e.preventDefault();
+    const onMove = (moveEvent: MouseEvent) => {
+      setSidebarWidth(Math.max(220, Math.min(440, moveEvent.clientX)));
+    };
+    const onUp = () => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+    };
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+  };
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -114,7 +128,14 @@ export const Sidebar: React.FC = () => {
   };
 
   return (
-    <aside className="w-72 shrink-0 border-r border-border bg-surface flex flex-col select-none">
+    <aside
+      style={{ width: sidebarWidth }}
+      className="relative shrink-0 border-r border-border bg-surface flex flex-col select-none"
+    >
+      <div
+        onMouseDown={handleStartSidebarResize}
+        className="absolute right-0 top-0 bottom-0 w-1 cursor-col-resize hover:bg-accent/70 transition-colors z-20"
+      />
       {/* Üst Başlık */}
       <div className="h-11 px-3 border-b border-border flex items-center justify-between">
         <div className="flex items-center gap-2 min-w-0">

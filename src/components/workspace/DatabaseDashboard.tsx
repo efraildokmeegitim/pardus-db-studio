@@ -1,16 +1,22 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
+  AlertCircle,
+  AlertTriangle,
+  CheckCircle2,
   Database,
   Eye,
   FileCode2,
   GitFork,
+  Info,
   KeyRound,
   Link2,
   Play,
+  ShieldCheck,
   Table2,
 } from 'lucide-react';
 import { useT } from '../../i18n';
 import { useAppStore } from '../../store/useAppStore';
+import { analyzeSchemaHealth } from '../../utils/schemaAdvisor';
 import { buildSelectPreviewQuery } from '../../utils/sqlExplain';
 
 export const DatabaseDashboard: React.FC<{ connectionId: string }> = ({ connectionId }) => {
@@ -30,17 +36,34 @@ export const DatabaseDashboard: React.FC<{ connectionId: string }> = ({ connecti
   const conn = connections.find((c) => c.id === connectionId);
   const state = connectionStates[connectionId];
 
-  const allTables = schemas.flatMap((s) => tablesBySchema[s.name] ?? []);
+  const allTables = useMemo(
+    () => schemas.flatMap((s) => tablesBySchema[s.name] ?? []),
+    [schemas, tablesBySchema],
+  );
+  const allFks = useMemo(
+    () => schemas.flatMap((s) => foreignKeysBySchema[s.name] ?? []),
+    [schemas, foreignKeysBySchema],
+  );
+
   const tableOnlyCount = allTables.filter((tb) => tb.type === 'table').length;
   const viewOnlyCount = allTables.filter((tb) => tb.type === 'view').length;
   const totalColsCount = allTables.reduce(
     (sum, tb) => sum + (columnsByTable[`${tb.schema}.${tb.name}`]?.length ?? 0),
     0,
   );
-  const totalFkCount = schemas.reduce(
-    (sum, s) => sum + (foreignKeysBySchema[s.name]?.length ?? 0),
-    0,
+  const totalFkCount = allFks.length;
+
+  const health = useMemo(
+    () => analyzeSchemaHealth(conn?.driver ?? 'sqlite', allTables, columnsByTable, allFks),
+    [conn?.driver, allTables, columnsByTable, allFks],
   );
+
+  const scoreColor =
+    health.score >= 85 ? 'text-success' : health.score >= 60 ? 'text-warning' : 'text-danger';
+  const strokeColor =
+    health.score >= 85 ? '#34D399' : health.score >= 60 ? '#FBBF24' : '#F87171';
+  const circumference = 2 * Math.PI * 30;
+  const dashOffset = circumference - (health.score / 100) * circumference;
 
   return (
     <main className="flex-1 overflow-y-auto bg-canvas p-6">
@@ -121,6 +144,100 @@ export const DatabaseDashboard: React.FC<{ connectionId: string }> = ({ connecti
             </div>
           </div>
         </div>
+
+        {/* Akıllı Şema Sağlık Skoru ve Öneriler */}
+        <section className="rounded-xl border border-border bg-surface overflow-hidden">
+          <div className="p-4 border-b border-border flex flex-wrap items-center justify-between gap-4 bg-elevated/30">
+            <div className="flex items-center gap-4">
+              <div className="relative w-18 h-18 flex items-center justify-center shrink-0">
+                <svg className="w-18 h-18 -rotate-90" viewBox="0 0 72 72">
+                  <circle
+                    cx="36"
+                    cy="36"
+                    r="30"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="6"
+                    className="text-border"
+                  />
+                  <circle
+                    cx="36"
+                    cy="36"
+                    r="30"
+                    fill="none"
+                    stroke={strokeColor}
+                    strokeWidth="6"
+                    strokeLinecap="round"
+                    strokeDasharray={circumference}
+                    strokeDashoffset={dashOffset}
+                  />
+                </svg>
+                <span className={`absolute text-base font-bold font-mono tabular-nums ${scoreColor}`}>
+                  {health.score}
+                </span>
+              </div>
+
+              <div>
+                <div className="flex items-center gap-2">
+                  <ShieldCheck className="w-4 h-4 text-accent" />
+                  <h2 className="text-sm font-semibold text-text-primary">
+                    {t('advisor.healthTitle')}
+                  </h2>
+                </div>
+                <p className="text-xs text-text-secondary mt-0.5">
+                  {health.issues.length === 0
+                    ? t('advisor.allGood')
+                    : t('advisor.issuesFound', { count: health.issues.length })}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {health.issues.length === 0 ? (
+            <div className="p-4 flex items-center gap-2 text-xs text-success">
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              <span>{t('advisor.allGood')}</span>
+            </div>
+          ) : (
+            <ul className="divide-y divide-border/70">
+              {health.issues.map((issue) => (
+                <li
+                  key={issue.id}
+                  className="p-3.5 flex flex-wrap items-center justify-between gap-3 hover:bg-elevated/30"
+                >
+                  <div className="flex items-start gap-2.5 min-w-0 flex-1">
+                    {issue.severity === 'critical' ? (
+                      <AlertCircle className="w-4 h-4 text-danger shrink-0 mt-0.5" />
+                    ) : issue.severity === 'warning' ? (
+                      <AlertTriangle className="w-4 h-4 text-warning shrink-0 mt-0.5" />
+                    ) : (
+                      <Info className="w-4 h-4 text-fk-cyan shrink-0 mt-0.5" />
+                    )}
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold text-text-primary">
+                        {t(issue.titleKey, issue.params)}
+                      </p>
+                      <p className="text-[11px] text-text-secondary mt-0.5">
+                        {t(issue.descriptionKey, issue.params)}
+                      </p>
+                    </div>
+                  </div>
+
+                  {issue.suggestedSql && (
+                    <button
+                      type="button"
+                      onClick={() => openSqlTab(connectionId, issue.suggestedSql)}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-accent/35 bg-accent/10 hover:bg-accent/20 text-accent text-xs font-medium shrink-0"
+                    >
+                      <FileCode2 className="w-3.5 h-3.5" />
+                      {t('advisor.applyWithSql')}
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
 
         {/* Tablo Envanteri */}
         <section className="rounded-xl border border-border bg-surface overflow-hidden">

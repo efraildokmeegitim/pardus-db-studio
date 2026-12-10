@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import {
+  BarChart3,
   ChevronLeft,
   ChevronRight,
   Download,
@@ -23,6 +24,7 @@ import {
   exportToJson,
   exportToSqlInsert,
 } from '../../utils/exportData';
+import { ColumnStatsBar } from '../datagrid/ColumnStatsBar';
 import { DataGrid } from '../datagrid/DataGrid';
 
 interface TableTabViewProps {
@@ -33,10 +35,11 @@ interface TableTabViewProps {
 
 export const TableTabView: React.FC<TableTabViewProps> = ({ connectionId, schema, table }) => {
   const t = useT();
-  const { connections, columnsByTable, foreignKeysBySchema } = useAppStore();
+  const { connections, columnsByTable, foreignKeysBySchema, pushToast } = useAppStore();
   const driver = connections.find((c) => c.id === connectionId)?.driver ?? 'sqlite';
 
   const [subTab, setSubTab] = useState<'data' | 'structure'>('data');
+  const [showStats, setShowStats] = useState(false);
   const [rowsResult, setRowsResult] = useState<TableRowsResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -101,6 +104,7 @@ export const TableTabView: React.FC<TableTabViewProps> = ({ connectionId, schema
       newValue,
     );
     await loadRows();
+    pushToast('success', t('tableView.cellUpdated'));
   };
 
   const handleToggleSelectRow = (pkValue: unknown) => {
@@ -125,6 +129,7 @@ export const TableTabView: React.FC<TableTabViewProps> = ({ connectionId, schema
       Array.from(selectedPkValues),
     );
     await loadRows();
+    pushToast('success', t('tableView.rowsDeleted'));
   };
 
   const handleInsertSubmit = async (e: React.FormEvent) => {
@@ -140,6 +145,7 @@ export const TableTabView: React.FC<TableTabViewProps> = ({ connectionId, schema
     setInsertOpen(false);
     setInsertDraft({});
     await loadRows();
+    pushToast('success', t('tableView.rowInserted'));
   };
 
   const totalCount = rowsResult?.totalCount ?? 0;
@@ -216,6 +222,19 @@ export const TableTabView: React.FC<TableTabViewProps> = ({ connectionId, schema
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
                 {t('common.refresh')}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowStats((v) => !v)}
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md border text-xs ${
+                  showStats
+                    ? 'bg-accent/15 border-accent/40 text-accent'
+                    : 'border-border bg-elevated hover:bg-canvas text-text-primary'
+                }`}
+              >
+                <BarChart3 className="w-3.5 h-3.5" />
+                {t('stats.toggle')}
               </button>
 
               <button
@@ -339,6 +358,10 @@ export const TableTabView: React.FC<TableTabViewProps> = ({ connectionId, schema
               </button>
             </div>
           </div>
+
+          {showStats && rowsResult && (
+            <ColumnStatsBar columns={rowsResult.columns} rows={rowsResult.rows} />
+          )}
 
           {error ? (
             <div className="p-4 text-xs text-danger">{error}</div>
