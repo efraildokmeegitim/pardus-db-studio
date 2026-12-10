@@ -10,6 +10,7 @@ import {
   Moon,
   Plus,
   Search,
+  SlidersHorizontal,
   Table2,
 } from 'lucide-react';
 import { useT } from '../../i18n';
@@ -67,6 +68,13 @@ export const CommandPalette: React.FC = () => {
           group: t('palette.actions'),
           icon: <FileCode2 className="w-4 h-4 text-pk-gold" />,
           onSelect: () => openSqlTab(activeConnectionId),
+        },
+        {
+          id: 'act-visual-sql',
+          label: t('vqb.modeVisual'),
+          group: t('palette.actions'),
+          icon: <SlidersHorizontal className="w-4 h-4 text-accent" />,
+          onSelect: () => openSqlTab(activeConnectionId, '', 'visual'),
         },
         {
           id: 'act-diagram',

@@ -52,6 +52,7 @@ export interface WorkspaceTab {
 
 export interface SqlTabRuntime {
   sql: string;
+  mode?: 'code' | 'visual';
   isRunning: boolean;
   activeQueryId: string | null;
   result: QueryResult | null;
@@ -110,7 +111,7 @@ interface AppState {
   loadTablesForSchema: (connectionId: string, schema: string) => Promise<void>;
   loadColumnsForTable: (connectionId: string, schema: string, table: string) => Promise<void>;
   openTableTab: (connectionId: string, schema: string, table: string) => Promise<void>;
-  openSqlTab: (connectionId?: string, initialSql?: string) => void;
+  openSqlTab: (connectionId?: string, initialSql?: string, initialMode?: 'code' | 'visual') => void;
   openDiagramTab: (connectionId?: string, schema?: string) => void;
   openDashboardTab: (connectionId?: string) => void;
   updateSqlText: (tabId: string, sql: string) => void;
@@ -444,7 +445,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     }));
   },
 
-  openSqlTab: (connectionId, initialSql = '') => {
+  openSqlTab: (connectionId, initialSql = '', initialMode = 'code') => {
     const targetConnId = connectionId ?? get().activeConnectionId;
     if (!targetConnId) return;
     const sqlCount = get().tabs.filter((t) => t.type === 'sql').length + 1;
@@ -452,7 +453,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     const nextTab: WorkspaceTab = {
       id: tabId,
       type: 'sql',
-      title: `SQL ${sqlCount}`,
+      title: initialMode === 'visual' ? `Görsel SQL ${sqlCount}` : `SQL ${sqlCount}`,
       connectionId: targetConnId,
     };
     set((s) => ({
@@ -462,6 +463,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         ...s.sqlTabsState,
         [tabId]: {
           sql: initialSql,
+          mode: initialMode,
           isRunning: false,
           activeQueryId: null,
           result: null,

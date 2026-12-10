@@ -188,6 +188,23 @@
     "actions": "Eylemler",
     "noResults": "Eşleşen sonuç bulunamadı."
   },
+  "vqb": {
+    "modeCode": "SQL Kodu",
+    "modeVisual": "Görsel Sorgu",
+    "baseTable": "Ana Tablo",
+    "quickJoin": "Hızlı Bağla (FK)",
+    "columnsTitle": "Kolonlar ve Hesaplamalar",
+    "selectAll": "Tümünü Seç",
+    "clearAll": "Temizle",
+    "filtersTitle": "Filtreler (WHERE)",
+    "addFilter": "Koşul Ekle",
+    "noFilters": "Filtre eklenmedi — tüm satırlar getirilir.",
+    "valuePlaceholder": "Değer...",
+    "sortAndGroup": "Sıralama ve Gruplama",
+    "addSort": "Sıralama Ekle",
+    "liveSql": "Canlı SQL Önizleme",
+    "transferToEditor": "SQL Editörüne Aktar"
+  },
   "dashboard": {
     "tabTitle": "Özet",
     "relations": "İlişkiler (FK)",

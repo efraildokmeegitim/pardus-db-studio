@@ -5,6 +5,7 @@ import {
   LayoutDashboard,
   Plus,
   Search,
+  SlidersHorizontal,
   Table2,
   X,
 } from 'lucide-react';
@@ -99,6 +100,14 @@ export const TabBar: React.FC = () => {
             >
               <GitFork className="w-3.5 h-3.5 text-fk-cyan" />
               <span className="hidden sm:inline">{t('diagram.openDiagram')}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => openSqlTab(activeConnectionId, '', 'visual')}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-border bg-elevated hover:bg-canvas text-xs font-medium text-text-primary"
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5 text-pk-gold" />
+              <span className="hidden sm:inline">{t('vqb.modeVisual')}</span>
             </button>
             <button
               type="button"

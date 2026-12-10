@@ -188,6 +188,23 @@
     "actions": "Actions",
     "noResults": "No matching results."
   },
+  "vqb": {
+    "modeCode": "SQL Code",
+    "modeVisual": "Visual Query",
+    "baseTable": "Base Table",
+    "quickJoin": "Quick Join (FK)",
+    "columnsTitle": "Columns & Aggregates",
+    "selectAll": "Select All",
+    "clearAll": "Clear",
+    "filtersTitle": "Filters (WHERE)",
+    "addFilter": "Add Filter",
+    "noFilters": "No filters added — returning all rows.",
+    "valuePlaceholder": "Value...",
+    "sortAndGroup": "Sorting & Grouping",
+    "addSort": "Add Sort",
+    "liveSql": "Live SQL Preview",
+    "transferToEditor": "Open in SQL Editor"
+  },
   "dashboard": {
     "tabTitle": "Overview",
     "relations": "Relations (FK)",

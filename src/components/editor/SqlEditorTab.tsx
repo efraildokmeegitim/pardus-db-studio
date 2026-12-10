@@ -11,12 +11,14 @@ import {
   BookmarkPlus,
   CheckCircle2,
   Clock,
+  Code2,
   Download,
   History,
   Link2,
   Loader2,
   Play,
   ShieldAlert,
+  SlidersHorizontal,
   Sparkles,
   Square,
   Trash2,
@@ -28,6 +30,7 @@ import { downloadBlob, exportToCsv, exportToJson } from '../../utils/exportData'
 import { generateSmartSql, getSmartPromptSuggestions } from '../../utils/smartSqlGenerator';
 import { analyzeSqlSafety, suggestJoinsForSql } from '../../utils/sqlSafety';
 import { DataGrid } from '../datagrid/DataGrid';
+import { VisualQueryBuilder } from './VisualQueryBuilder';
 
 // Pardus'ta çevrimdışı (CDN'siz) yerel Monaco paketini kullan
 loader.config({ monaco });
@@ -115,6 +118,7 @@ export const SqlEditorTab: React.FC<{ tabId: string }> = ({ tabId }) => {
   const [assistantOpen, setAssistantOpen] = useState(false);
   const [assistantPrompt, setAssistantPrompt] = useState('');
   const [confirmDangerSql, setConfirmDangerSql] = useState<string | null>(null);
+  const [editorMode, setEditorMode] = useState<'code' | 'visual'>(state.mode ?? 'code');
 
   const safetyWarnings = useMemo(() => analyzeSqlSafety(state.sql), [state.sql]);
   const dangerWarning = safetyWarnings.find((w) => w.requiresConfirmation);
@@ -291,6 +295,34 @@ export const SqlEditorTab: React.FC<{ tabId: string }> = ({ tabId }) => {
       {/* Araç Çubuğu */}
       <div className="h-10 px-3 border-b border-border bg-surface flex items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-1.5">
+          {/* Kod / Görsel Mod Geçişi */}
+          <div className="inline-flex rounded-md border border-border bg-canvas p-0.5 mr-1">
+            <button
+              type="button"
+              onClick={() => setEditorMode('code')}
+              className={`inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-medium ${
+                editorMode === 'code'
+                  ? 'bg-accent/20 text-accent'
+                  : 'text-text-secondary hover:text-text-primary'
+              }`}
+            >
+              <Code2 className="w-3.5 h-3.5" />
+              {t('vqb.modeCode')}
+            </button>
+            <button
+              type="button"
+              onClick={() => setEditorMode('visual')}
+              className={`inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-medium ${
+                editorMode === 'visual'
+                  ? 'bg-accent/20 text-accent'
+                  : 'text-text-secondary hover:text-text-primary'
+              }`}
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5" />
+              {t('vqb.modeVisual')}
+            </button>
+          </div>
+
           {state.isRunning ? (
             <button
               type="button"
@@ -546,27 +578,41 @@ export const SqlEditorTab: React.FC<{ tabId: string }> = ({ tabId }) => {
       {/* Ana Alan + Opsiyonel Sağ Geçmiş/Snippets Çekmecesi */}
       <div className="flex-1 flex min-h-0">
         <div ref={containerRef} className="flex-1 flex flex-col min-w-0 min-h-0">
-          {/* Monaco SQL Editörü */}
-          <div style={{ height: `${splitPct}%` }} className="min-h-[120px]">
-            <Editor
-              height="100%"
-              defaultLanguage="sql"
-              theme={theme === 'dark' ? 'vs-dark' : 'vs'}
-              value={state.sql}
-              onChange={(val) => updateSqlText(tabId, val ?? '')}
-              onMount={handleMount}
-              options={{
-                minimap: { enabled: false },
-                fontSize: 13,
-                fontFamily: 'JetBrains Mono, Fira Code, ui-monospace, monospace',
-                lineNumbers: 'on',
-                scrollBeyondLastLine: false,
-                automaticLayout: true,
-                tabSize: 2,
-                wordWrap: 'on',
-                padding: { top: 10 },
-              }}
-            />
+          {/* Monaco SQL Editörü veya Görsel Sorgu Oluşturucu */}
+          <div style={{ height: `${splitPct}%` }} className="min-h-[160px] flex flex-col min-h-0">
+            {editorMode === 'visual' && currentTab ? (
+              <VisualQueryBuilder
+                connectionId={currentTab.connectionId}
+                onRunSql={(sql) => {
+                  updateSqlText(tabId, sql);
+                  void runSqlInTab(tabId, sql);
+                }}
+                onTransferToEditor={(sql) => {
+                  updateSqlText(tabId, sql);
+                  setEditorMode('code');
+                }}
+              />
+            ) : (
+              <Editor
+                height="100%"
+                defaultLanguage="sql"
+                theme={theme === 'dark' ? 'vs-dark' : 'vs'}
+                value={state.sql}
+                onChange={(val) => updateSqlText(tabId, val ?? '')}
+                onMount={handleMount}
+                options={{
+                  minimap: { enabled: false },
+                  fontSize: 13,
+                  fontFamily: 'JetBrains Mono, Fira Code, ui-monospace, monospace',
+                  lineNumbers: 'on',
+                  scrollBeyondLastLine: false,
+                  automaticLayout: true,
+                  tabSize: 2,
+                  wordWrap: 'on',
+                  padding: { top: 10 },
+                }}
+              />
+            )}
           </div>
 
           {/* Sürüklenebilir Bölme Çubuğu */}
