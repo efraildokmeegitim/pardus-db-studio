@@ -1,7 +1,8 @@
 {
   "app": {
     "name": "Pardus DB Studio",
-    "subtitle": "High-performance database management and visual ER design studio"
+    "subtitle": "High-performance database management and visual ER design studio",
+    "productionWarning": "WARNING: Connected to PRODUCTION ({{name}}) database."
   },
   "common": {
     "save": "Save",
@@ -61,7 +62,8 @@
     "createConnection": "Create New Connection",
     "launchSample": "Start with Sample SQLite Database",
     "recentConnections": "Saved Connections",
-    "phaseBadge": "Phase 1 — Core Engine & Schema Explorer"
+    "phaseBadge": "Modern Database Studio for Pardus Linux",
+    "shortcutSearch": "Search Objects"
   },
   "tableView": {
     "dataTab": "Data",
@@ -88,14 +90,26 @@
     "inlineEditHint": "Double-click a cell to edit (Enter: Save, Esc: Cancel)",
     "noRows": "No rows found.",
     "insertTitle": "Insert New Row",
-    "insertEmptyHint": "Blank fields will use default values or NULL."
+    "insertEmptyHint": "Blank fields will use default values or NULL.",
+    "inspectCell": "Inspect / Edit Cell",
+    "copyCell": "Copy"
   },
   "sqlEditor": {
     "newSqlTab": "New SQL",
     "run": "Run",
     "runHint": "Ctrl+Enter (Runs selection if text is selected)",
+    "explain": "Explain",
     "cancel": "Stop Query",
     "format": "Format",
+    "saveSnippet": "Save",
+    "snippetSaved": "SQL snippet saved.",
+    "snippetTitlePlaceholder": "Snippet title...",
+    "historyAndSnippets": "History",
+    "history": "History",
+    "snippets": "Snippets",
+    "clearHistory": "Clear History",
+    "noHistory": "No query history yet.",
+    "noSnippets": "No saved snippets yet.",
     "running": "Executing query...",
     "executionTime": "{{ms}} ms",
     "rowsReturned": "{{count}} rows",
@@ -133,6 +147,21 @@
     "csv": "CSV",
     "json": "JSON",
     "sql": "SQL"
+  },
+  "palette": {
+    "trigger": "Command Palette",
+    "placeholder": "Search tables, connections or commands...",
+    "actions": "Actions",
+    "noResults": "No matching results."
+  },
+  "dashboard": {
+    "tabTitle": "Overview",
+    "relations": "Relations (FK)",
+    "inventoryTitle": "Schema Object Inventory",
+    "schema": "Schema",
+    "objectName": "Object Name",
+    "type": "Type",
+    "actions": "Actions"
   },
   "statusBar": {
     "disconnected": "Disconnected",

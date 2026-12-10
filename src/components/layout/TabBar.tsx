@@ -1,5 +1,13 @@
 import React from 'react';
-import { FileCode2, GitFork, Plus, Table2, X } from 'lucide-react';
+import {
+  FileCode2,
+  GitFork,
+  LayoutDashboard,
+  Plus,
+  Search,
+  Table2,
+  X,
+} from 'lucide-react';
 import { useT } from '../../i18n';
 import { useAppStore } from '../../store/useAppStore';
 
@@ -13,6 +21,8 @@ export const TabBar: React.FC = () => {
     closeTab,
     openSqlTab,
     openDiagramTab,
+    openDashboardTab,
+    setCommandPaletteOpen,
   } = useAppStore();
 
   return (
@@ -37,6 +47,8 @@ export const TabBar: React.FC = () => {
                   <FileCode2 className="w-3.5 h-3.5 text-pk-gold shrink-0" />
                 ) : tab.type === 'diagram' ? (
                   <GitFork className="w-3.5 h-3.5 text-fk-cyan shrink-0" />
+                ) : tab.type === 'dashboard' ? (
+                  <LayoutDashboard className="w-3.5 h-3.5 text-success shrink-0" />
                 ) : (
                   <Table2 className="w-3.5 h-3.5 text-accent shrink-0" />
                 )}
@@ -57,26 +69,48 @@ export const TabBar: React.FC = () => {
         )}
       </div>
 
-      {activeConnectionId && (
-        <div className="flex items-center gap-1.5 shrink-0">
-          <button
-            type="button"
-            onClick={() => openDiagramTab(activeConnectionId)}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-border bg-elevated hover:bg-canvas text-xs font-medium text-text-primary shrink-0"
-          >
-            <GitFork className="w-3.5 h-3.5 text-fk-cyan" />
-            {t('diagram.openDiagram')}
-          </button>
-          <button
-            type="button"
-            onClick={() => openSqlTab(activeConnectionId)}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-border bg-elevated hover:bg-canvas text-xs font-medium text-text-primary shrink-0"
-          >
-            <Plus className="w-3.5 h-3.5 text-accent" />
-            {t('sqlEditor.newSqlTab')}
-          </button>
-        </div>
-      )}
+      <div className="flex items-center gap-1.5 shrink-0">
+        <button
+          type="button"
+          onClick={() => setCommandPaletteOpen(true)}
+          className="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-md border border-border bg-canvas hover:bg-elevated text-xs text-text-secondary hover:text-text-primary"
+        >
+          <Search className="w-3.5 h-3.5 text-text-muted" />
+          <span className="hidden md:inline">{t('palette.trigger')}</span>
+          <kbd className="px-1 py-0.2 rounded bg-surface border border-border text-[10px] font-mono text-text-muted">
+            Ctrl+K
+          </kbd>
+        </button>
+
+        {activeConnectionId && (
+          <>
+            <button
+              type="button"
+              onClick={() => openDashboardTab(activeConnectionId)}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-border bg-elevated hover:bg-canvas text-xs font-medium text-text-primary"
+            >
+              <LayoutDashboard className="w-3.5 h-3.5 text-success" />
+              <span className="hidden sm:inline">{t('dashboard.tabTitle')}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => openDiagramTab(activeConnectionId)}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-border bg-elevated hover:bg-canvas text-xs font-medium text-text-primary"
+            >
+              <GitFork className="w-3.5 h-3.5 text-fk-cyan" />
+              <span className="hidden sm:inline">{t('diagram.openDiagram')}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => openSqlTab(activeConnectionId)}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-accent/15 hover:bg-accent/25 border border-accent/30 text-xs font-medium text-accent"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              {t('sqlEditor.newSqlTab')}
+            </button>
+          </>
+        )}
+      </div>
     </div>
   );
 };

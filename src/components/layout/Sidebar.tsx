@@ -2,13 +2,16 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   ChevronDown,
   ChevronRight,
+  Copy,
   Database,
   Eye,
   KeyRound,
+  LayoutDashboard,
   Link2,
   PanelLeftClose,
   PanelLeftOpen,
   Pencil,
+  Play,
   Plug,
   Plus,
   Search,
@@ -19,6 +22,7 @@ import {
 import { useT } from '../../i18n';
 import { useAppStore } from '../../store/useAppStore';
 import type { ConnectionEnv } from '../../types/database';
+import { buildSelectPreviewQuery } from '../../utils/sqlExplain';
 
 const ENV_BADGE_CLASS: Record<ConnectionEnv, string> = {
   local: 'bg-success/15 text-success border-success/30',
@@ -47,6 +51,9 @@ export const Sidebar: React.FC = () => {
     loadTablesForSchema,
     loadColumnsForTable,
     openTableTab,
+    openSqlTab,
+    openDashboardTab,
+    pushToast,
   } = useAppStore();
 
   const [expandedSchemas, setExpandedSchemas] = useState<Record<string, boolean>>({ main: true, public: true });
@@ -265,8 +272,18 @@ export const Sidebar: React.FC = () => {
         {/* Nesne Gezgini */}
         {activeConnectionId && (
           <div className="p-2.5">
-            <div className="px-1 mb-2 text-[11px] font-semibold uppercase tracking-wider text-text-muted">
-              {t('sidebar.objectExplorer')}
+            <div className="px-1 mb-2 flex items-center justify-between">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-text-muted">
+                {t('sidebar.objectExplorer')}
+              </span>
+              <button
+                type="button"
+                onClick={() => openDashboardTab(activeConnectionId)}
+                className="inline-flex items-center gap-1 text-[11px] text-accent hover:text-accent-hover px-1.5 py-0.5 rounded hover:bg-accent/10"
+              >
+                <LayoutDashboard className="w-3 h-3" />
+                {t('dashboard.tabTitle')}
+              </button>
             </div>
 
             <div className="space-y-1">
@@ -321,7 +338,7 @@ export const Sidebar: React.FC = () => {
                                   onClick={() =>
                                     openTableTab(activeConnectionId, schema.name, tbl.name)
                                   }
-                                  className="flex-1 flex items-center gap-1.5 py-1 pr-2 text-left text-xs text-text-primary truncate"
+                                  className="flex-1 flex items-center gap-1.5 py-1 pr-1 text-left text-xs text-text-primary truncate"
                                 >
                                   {tbl.type === 'view' ? (
                                     <Eye className="w-3.5 h-3.5 text-fk-cyan shrink-0" />
@@ -330,6 +347,35 @@ export const Sidebar: React.FC = () => {
                                   )}
                                   <span className="truncate">{tbl.name}</span>
                                 </button>
+                                <div className="hidden group-hover:flex items-center gap-0.5 pr-1">
+                                  <button
+                                    type="button"
+                                    title="SELECT * (100)"
+                                    onClick={() => {
+                                      const conn = connections.find((c) => c.id === activeConnectionId);
+                                      const sql = buildSelectPreviewQuery(
+                                        conn?.driver ?? 'sqlite',
+                                        schema.name,
+                                        tbl.name,
+                                      );
+                                      openSqlTab(activeConnectionId, sql);
+                                    }}
+                                    className="p-1 rounded text-text-muted hover:text-pk-gold hover:bg-surface"
+                                  >
+                                    <Play className="w-3 h-3" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    title={t('tableView.copyCell')}
+                                    onClick={() => {
+                                      void navigator.clipboard.writeText(tbl.name);
+                                      pushToast('info', `${tbl.name} kopyalandı`);
+                                    }}
+                                    className="p-1 rounded text-text-muted hover:text-text-primary hover:bg-surface"
+                                  >
+                                    <Copy className="w-3 h-3" />
+                                  </button>
+                                </div>
                               </div>
 
                               {isTableOpen && cols.length > 0 && (

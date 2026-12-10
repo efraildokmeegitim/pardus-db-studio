@@ -8,8 +8,32 @@ import type {
   TableInfo,
 } from '../types/database';
 import type { Locale } from '../i18n';
+import { buildExplainQuery } from '../utils/sqlExplain';
 
 export type ThemeMode = 'dark' | 'light';
+
+export interface ToastItem {
+  id: string;
+  type: 'success' | 'error' | 'info';
+  message: string;
+}
+
+export interface QueryHistoryItem {
+  id: string;
+  connectionName: string;
+  sql: string;
+  executedAt: string;
+  executionTimeMs?: number;
+  rowCount?: number;
+  error?: string;
+}
+
+export interface SqlSnippet {
+  id: string;
+  title: string;
+  sql: string;
+  createdAt: string;
+}
 
 export interface ConnectionRuntimeState {
   status: 'disconnected' | 'connecting' | 'connected' | 'error';
@@ -19,7 +43,7 @@ export interface ConnectionRuntimeState {
 
 export interface WorkspaceTab {
   id: string;
-  type: 'table' | 'sql' | 'diagram';
+  type: 'table' | 'sql' | 'diagram' | 'dashboard';
   title: string;
   connectionId: string;
   schema?: string;
@@ -56,6 +80,10 @@ interface AppState {
 
   connectionModalOpen: boolean;
   editingConnection: ConnectionConfig | null;
+  commandPaletteOpen: boolean;
+  toasts: ToastItem[];
+  queryHistory: QueryHistoryItem[];
+  savedSnippets: SqlSnippet[];
 
   setTheme: (theme: ThemeMode) => void;
   toggleTheme: () => void;
@@ -65,6 +93,12 @@ interface AppState {
 
   openConnectionModal: (editing?: ConnectionConfig | null) => void;
   closeConnectionModal: () => void;
+  setCommandPaletteOpen: (open: boolean) => void;
+  pushToast: (type: ToastItem['type'], message: string) => void;
+  dismissToast: (id: string) => void;
+  clearQueryHistory: () => void;
+  saveSnippet: (title: string, sql: string) => void;
+  deleteSnippet: (id: string) => void;
 
   loadConnections: () => Promise<void>;
   saveConnection: (config: ConnectionConfig) => Promise<ConnectionConfig>;
@@ -76,10 +110,12 @@ interface AppState {
   loadTablesForSchema: (connectionId: string, schema: string) => Promise<void>;
   loadColumnsForTable: (connectionId: string, schema: string, table: string) => Promise<void>;
   openTableTab: (connectionId: string, schema: string, table: string) => Promise<void>;
-  openSqlTab: (connectionId?: string) => void;
+  openSqlTab: (connectionId?: string, initialSql?: string) => void;
   openDiagramTab: (connectionId?: string, schema?: string) => void;
+  openDashboardTab: (connectionId?: string) => void;
   updateSqlText: (tabId: string, sql: string) => void;
   runSqlInTab: (tabId: string, sqlOverride?: string) => Promise<void>;
+  runExplainInTab: (tabId: string, sqlOverride?: string) => Promise<void>;
   cancelSqlInTab: (tabId: string) => Promise<void>;
   closeTab: (tabId: string) => void;
   setActiveTab: (tabId: string) => void;
@@ -98,6 +134,16 @@ function getInitialLocale(): Locale {
 function applyThemeClass(theme: ThemeMode): void {
   if (typeof document !== 'undefined') {
     document.documentElement.classList.toggle('dark', theme === 'dark');
+  }
+}
+
+function loadStoredJson<T>(key: string, fallback: T): T {
+  if (typeof localStorage === 'undefined') return fallback;
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch {
+    return fallback;
   }
 }
 
@@ -125,6 +171,10 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   connectionModalOpen: false,
   editingConnection: null,
+  commandPaletteOpen: false,
+  toasts: [],
+  queryHistory: loadStoredJson<QueryHistoryItem[]>('pardus-query-history', []),
+  savedSnippets: loadStoredJson<SqlSnippet[]>('pardus-sql-snippets', []),
 
   setTheme: (theme) => {
     localStorage.setItem('pardus-theme', theme);
@@ -150,6 +200,42 @@ export const useAppStore = create<AppState>((set, get) => ({
     set({ connectionModalOpen: true, editingConnection: editing }),
 
   closeConnectionModal: () => set({ connectionModalOpen: false, editingConnection: null }),
+
+  setCommandPaletteOpen: (commandPaletteOpen) => set({ commandPaletteOpen }),
+
+  pushToast: (type, message) => {
+    const id = crypto.randomUUID();
+    set((s) => ({ toasts: [...s.toasts.slice(-4), { id, type, message }] }));
+    setTimeout(() => {
+      set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) }));
+    }, 3500);
+  },
+
+  dismissToast: (id) =>
+    set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
+
+  clearQueryHistory: () => {
+    localStorage.removeItem('pardus-query-history');
+    set({ queryHistory: [] });
+  },
+
+  saveSnippet: (title, sql) => {
+    const next: SqlSnippet = {
+      id: crypto.randomUUID(),
+      title: title.trim() || 'SQL Parçacığı',
+      sql,
+      createdAt: new Date().toISOString(),
+    };
+    const updated = [next, ...get().savedSnippets];
+    localStorage.setItem('pardus-sql-snippets', JSON.stringify(updated));
+    set({ savedSnippets: updated });
+  },
+
+  deleteSnippet: (id) => {
+    const updated = get().savedSnippets.filter((s) => s.id !== id);
+    localStorage.setItem('pardus-sql-snippets', JSON.stringify(updated));
+    set({ savedSnippets: updated });
+  },
 
   loadConnections: async () => {
     const connections = await window.pardusDb.connections.list();
@@ -336,7 +422,29 @@ export const useAppStore = create<AppState>((set, get) => ({
     }));
   },
 
-  openSqlTab: (connectionId) => {
+  openDashboardTab: (connectionId) => {
+    const targetConnId = connectionId ?? get().activeConnectionId;
+    if (!targetConnId) return;
+    const conn = get().connections.find((c) => c.id === targetConnId);
+    const tabId = `dashboard:${targetConnId}`;
+    const existing = get().tabs.find((t) => t.id === tabId);
+    if (existing) {
+      set({ activeTabId: tabId });
+      return;
+    }
+    const nextTab: WorkspaceTab = {
+      id: tabId,
+      type: 'dashboard',
+      title: conn ? conn.name : 'Özet',
+      connectionId: targetConnId,
+    };
+    set((s) => ({
+      tabs: [...s.tabs, nextTab],
+      activeTabId: tabId,
+    }));
+  },
+
+  openSqlTab: (connectionId, initialSql = '') => {
     const targetConnId = connectionId ?? get().activeConnectionId;
     if (!targetConnId) return;
     const sqlCount = get().tabs.filter((t) => t.type === 'sql').length + 1;
@@ -353,7 +461,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       sqlTabsState: {
         ...s.sqlTabsState,
         [tabId]: {
-          sql: '',
+          sql: initialSql,
           isRunning: false,
           activeQueryId: null,
           result: null,
@@ -403,9 +511,24 @@ export const useAppStore = create<AppState>((set, get) => ({
       },
     }));
 
+    const connName =
+      get().connections.find((c) => c.id === tab.connectionId)?.name ?? tab.connectionId;
+
     try {
       const result = await window.pardusDb.db.executeQuery(tab.connectionId, queryId, sqlToRun);
+      const historyItem: QueryHistoryItem = {
+        id: queryId,
+        connectionName: connName,
+        sql: sqlToRun,
+        executedAt: new Date().toISOString(),
+        executionTimeMs: result.executionTimeMs,
+        rowCount: result.rowCount,
+      };
+      const nextHistory = [historyItem, ...get().queryHistory].slice(0, 100);
+      localStorage.setItem('pardus-query-history', JSON.stringify(nextHistory));
+
       set((s) => ({
+        queryHistory: nextHistory,
         sqlTabsState: {
           ...s.sqlTabsState,
           [tabId]: {
@@ -418,20 +541,44 @@ export const useAppStore = create<AppState>((set, get) => ({
         },
       }));
     } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      const historyItem: QueryHistoryItem = {
+        id: queryId,
+        connectionName: connName,
+        sql: sqlToRun,
+        executedAt: new Date().toISOString(),
+        error: msg,
+      };
+      const nextHistory = [historyItem, ...get().queryHistory].slice(0, 100);
+      localStorage.setItem('pardus-query-history', JSON.stringify(nextHistory));
+
       set((s) => ({
+        queryHistory: nextHistory,
         sqlTabsState: {
           ...s.sqlTabsState,
           [tabId]: {
             ...(s.sqlTabsState[tabId] ?? state),
             isRunning: false,
             activeQueryId: null,
-            error: err instanceof Error ? err.message : String(err),
+            error: msg,
           },
         },
       }));
     } finally {
       set((s) => ({ backgroundTaskCount: Math.max(0, s.backgroundTaskCount - 1) }));
     }
+  },
+
+  runExplainInTab: async (tabId, sqlOverride) => {
+    const tab = get().tabs.find((t) => t.id === tabId);
+    const state = get().sqlTabsState[tabId];
+    if (!tab || !state) return;
+    const rawSql = (sqlOverride ?? state.sql).trim();
+    if (!rawSql) return;
+
+    const conn = get().connections.find((c) => c.id === tab.connectionId);
+    const explainSql = buildExplainQuery(conn?.driver ?? 'sqlite', rawSql);
+    await get().runSqlInTab(tabId, explainSql);
   },
 
   cancelSqlInTab: async (tabId) => {

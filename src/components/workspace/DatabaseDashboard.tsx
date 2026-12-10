@@ -1,0 +1,205 @@
+import React from 'react';
+import {
+  Database,
+  Eye,
+  FileCode2,
+  GitFork,
+  KeyRound,
+  Link2,
+  Play,
+  Table2,
+} from 'lucide-react';
+import { useT } from '../../i18n';
+import { useAppStore } from '../../store/useAppStore';
+import { buildSelectPreviewQuery } from '../../utils/sqlExplain';
+
+export const DatabaseDashboard: React.FC<{ connectionId: string }> = ({ connectionId }) => {
+  const t = useT();
+  const {
+    connections,
+    connectionStates,
+    schemas,
+    tablesBySchema,
+    columnsByTable,
+    foreignKeysBySchema,
+    openTableTab,
+    openSqlTab,
+    openDiagramTab,
+  } = useAppStore();
+
+  const conn = connections.find((c) => c.id === connectionId);
+  const state = connectionStates[connectionId];
+
+  const allTables = schemas.flatMap((s) => tablesBySchema[s.name] ?? []);
+  const tableOnlyCount = allTables.filter((tb) => tb.type === 'table').length;
+  const viewOnlyCount = allTables.filter((tb) => tb.type === 'view').length;
+  const totalColsCount = allTables.reduce(
+    (sum, tb) => sum + (columnsByTable[`${tb.schema}.${tb.name}`]?.length ?? 0),
+    0,
+  );
+  const totalFkCount = schemas.reduce(
+    (sum, s) => sum + (foreignKeysBySchema[s.name]?.length ?? 0),
+    0,
+  );
+
+  return (
+    <main className="flex-1 overflow-y-auto bg-canvas p-6">
+      <div className="max-w-5xl mx-auto space-y-6">
+        {/* Başlık & Hızlı Eylemler */}
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-4">
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 rounded-xl bg-accent/15 text-accent border border-accent/30">
+              <Database className="w-5 h-5" />
+            </div>
+            <div>
+              <h1 className="text-lg font-bold text-text-primary">{conn?.name}</h1>
+              <p className="text-xs font-mono text-text-muted">
+                {conn?.driver.toUpperCase()} · {state?.serverVersion ?? t('statusBar.connected')}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 text-xs">
+            <button
+              type="button"
+              onClick={() => openSqlTab(connectionId)}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-accent hover:bg-accent-hover text-slate-950 font-semibold"
+            >
+              <FileCode2 className="w-4 h-4" />
+              {t('sqlEditor.newSqlTab')}
+            </button>
+            <button
+              type="button"
+              onClick={() => openDiagramTab(connectionId)}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-border bg-surface hover:bg-elevated text-text-primary font-medium"
+            >
+              <GitFork className="w-4 h-4 text-fk-cyan" />
+              {t('diagram.openDiagram')}
+            </button>
+          </div>
+        </div>
+
+        {/* KPI Kartları */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="rounded-xl border border-border bg-surface p-4">
+            <div className="flex items-center justify-between text-xs text-text-muted">
+              <span>{t('sidebar.tables')}</span>
+              <Table2 className="w-4 h-4 text-accent" />
+            </div>
+            <div className="mt-2 text-2xl font-bold font-mono tabular-nums text-text-primary">
+              {tableOnlyCount}
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-border bg-surface p-4">
+            <div className="flex items-center justify-between text-xs text-text-muted">
+              <span>{t('sidebar.views')}</span>
+              <Eye className="w-4 h-4 text-fk-cyan" />
+            </div>
+            <div className="mt-2 text-2xl font-bold font-mono tabular-nums text-text-primary">
+              {viewOnlyCount}
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-border bg-surface p-4">
+            <div className="flex items-center justify-between text-xs text-text-muted">
+              <span>{t('sidebar.columns')}</span>
+              <KeyRound className="w-4 h-4 text-pk-gold" />
+            </div>
+            <div className="mt-2 text-2xl font-bold font-mono tabular-nums text-text-primary">
+              {totalColsCount}
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-border bg-surface p-4">
+            <div className="flex items-center justify-between text-xs text-text-muted">
+              <span>{t('dashboard.relations')}</span>
+              <Link2 className="w-4 h-4 text-success" />
+            </div>
+            <div className="mt-2 text-2xl font-bold font-mono tabular-nums text-text-primary">
+              {totalFkCount}
+            </div>
+          </div>
+        </div>
+
+        {/* Tablo Envanteri */}
+        <section className="rounded-xl border border-border bg-surface overflow-hidden">
+          <div className="px-4 py-2.5 border-b border-border bg-elevated/40 flex items-center justify-between">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
+              {t('dashboard.inventoryTitle')}
+            </h2>
+            <span className="text-xs font-mono text-text-muted tabular-nums">
+              {allTables.length}
+            </span>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr className="border-b border-border text-text-muted bg-canvas/50">
+                  <th className="py-2 px-4 font-medium">{t('dashboard.schema')}</th>
+                  <th className="py-2 px-4 font-medium">{t('dashboard.objectName')}</th>
+                  <th className="py-2 px-4 font-medium">{t('dashboard.type')}</th>
+                  <th className="py-2 px-4 font-medium">{t('sidebar.columns')}</th>
+                  <th className="py-2 px-4 font-medium text-right">{t('dashboard.actions')}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border/70">
+                {allTables.map((tbl) => {
+                  const cols = columnsByTable[`${tbl.schema}.${tbl.name}`] ?? [];
+                  return (
+                    <tr key={`${tbl.schema}.${tbl.name}`} className="hover:bg-elevated/40">
+                      <td className="py-2.5 px-4 font-mono text-text-muted">{tbl.schema}</td>
+                      <td className="py-2.5 px-4 font-mono font-medium text-text-primary">
+                        {tbl.name}
+                      </td>
+                      <td className="py-2.5 px-4">
+                        <span
+                          className={`px-1.5 py-0.5 rounded text-[10px] font-mono uppercase ${
+                            tbl.type === 'view'
+                              ? 'bg-fk-cyan/15 text-fk-cyan'
+                              : 'bg-accent/15 text-accent'
+                          }`}
+                        >
+                          {tbl.type}
+                        </span>
+                      </td>
+                      <td className="py-2.5 px-4 font-mono tabular-nums text-text-secondary">
+                        {cols.length || '—'}
+                      </td>
+                      <td className="py-2.5 px-4 text-right space-x-1.5">
+                        <button
+                          type="button"
+                          onClick={() => openTableTab(connectionId, tbl.schema, tbl.name)}
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded border border-border bg-elevated hover:bg-canvas text-text-primary"
+                        >
+                          <Table2 className="w-3 h-3 text-accent" />
+                          {t('tableView.dataTab')}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const sql = buildSelectPreviewQuery(
+                              conn?.driver ?? 'sqlite',
+                              tbl.schema,
+                              tbl.name,
+                            );
+                            openSqlTab(connectionId, sql);
+                          }}
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded border border-border bg-elevated hover:bg-canvas text-text-primary"
+                        >
+                          <Play className="w-3 h-3 text-pk-gold" />
+                          SELECT *
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </main>
+  );
+};

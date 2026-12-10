@@ -6,9 +6,10 @@ import {
   type ColumnDef,
 } from '@tanstack/react-table';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { ArrowDown, ArrowUp, ArrowUpDown, CheckSquare, Square } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, CheckSquare, Maximize2, Square } from 'lucide-react';
 import type { QueryColumn } from '../../types/database';
 import { useT } from '../../i18n';
+import { CellDetailModal } from './CellDetailModal';
 
 interface DataGridProps {
   columns: QueryColumn[];
@@ -49,6 +50,11 @@ export const DataGrid: React.FC<DataGridProps> = ({
     draft: string;
   } | null>(null);
   const [savingCell, setSavingCell] = useState(false);
+  const [inspectCell, setInspectCell] = useState<{
+    rowIndex: number;
+    colName: string;
+    value: unknown;
+  } | null>(null);
 
   const canMutate = Boolean(editable && primaryKeyColumn && onUpdateCell);
 
@@ -250,7 +256,7 @@ export const DataGrid: React.FC<DataGridProps> = ({
                               draft: isNull ? '' : formatDisplayValue(rawVal),
                             });
                           }}
-                          className={`px-3 border-r border-border/40 last:border-r-0 max-w-[320px] truncate font-mono ${
+                          className={`group/cell relative px-3 border-r border-border/40 last:border-r-0 max-w-[320px] truncate font-mono ${
                             isNumeric ? 'tabular-nums text-fk-cyan' : 'text-text-primary'
                           } ${canMutate && colId !== primaryKeyColumn ? 'cursor-text' : ''}`}
                         >
@@ -273,14 +279,33 @@ export const DataGrid: React.FC<DataGridProps> = ({
                               onBlur={() => setEditingCell(null)}
                               className="w-full bg-surface border border-accent rounded px-1.5 py-0.5 text-xs text-text-primary focus:outline-none"
                             />
-                          ) : isNull ? (
-                            <span className="italic text-[11px] text-text-muted px-1.5 py-0.5 rounded bg-elevated/70">
-                              NULL
-                            </span>
                           ) : (
-                            <span title={formatDisplayValue(rawVal)}>
-                              {formatDisplayValue(rawVal)}
-                            </span>
+                            <div className="flex items-center justify-between gap-1.5">
+                              {isNull ? (
+                                <span className="italic text-[11px] text-text-muted px-1.5 py-0.5 rounded bg-elevated/70">
+                                  NULL
+                                </span>
+                              ) : (
+                                <span className="truncate" title={formatDisplayValue(rawVal)}>
+                                  {formatDisplayValue(rawVal)}
+                                </span>
+                              )}
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setInspectCell({
+                                    rowIndex: virtualRow.index,
+                                    colName: colId,
+                                    value: rawVal,
+                                  });
+                                }}
+                                title={t('tableView.inspectCell')}
+                                className="opacity-0 group-hover/cell:opacity-100 p-0.5 rounded text-text-muted hover:text-accent hover:bg-surface shrink-0 transition-opacity"
+                              >
+                                <Maximize2 className="w-3 h-3" />
+                              </button>
+                            </div>
                           )}
                         </td>
                       );
@@ -306,6 +331,25 @@ export const DataGrid: React.FC<DataGridProps> = ({
           )}
         </tbody>
       </table>
+
+      {inspectCell && (
+        <CellDetailModal
+          open={Boolean(inspectCell)}
+          columnName={inspectCell.colName}
+          value={inspectCell.value}
+          editable={Boolean(canMutate && inspectCell.colName !== primaryKeyColumn)}
+          onSave={
+            canMutate && primaryKeyColumn && onUpdateCell
+              ? async (newVal) => {
+                  const rowObj = rows[inspectCell.rowIndex];
+                  if (!rowObj) return;
+                  await onUpdateCell(rowObj[primaryKeyColumn], inspectCell.colName, newVal);
+                }
+              : undefined
+          }
+          onClose={() => setInspectCell(null)}
+        />
+      )}
     </div>
   );
 };
