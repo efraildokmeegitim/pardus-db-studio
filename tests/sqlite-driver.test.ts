@@ -94,4 +94,74 @@ describe('SqliteDriver', () => {
     await expect(driver.executeQuery('q-err', 'SELECT * FROM olmayan_tablo')).rejects.toThrow();
     await driver.disconnect();
   });
+
+  it('fetchTableRows, insertRow, updateCell, deleteRows ve cancelQuery işlemlerini doğru çalıştırır', async () => {
+    const dbPath = makeTempDbPath('crud.db');
+    SqliteDriver.createSampleDatabase(dbPath);
+
+    const driver = new SqliteDriver();
+    await driver.connect({
+      id: 'crud-1',
+      name: 'CRUD Test',
+      driver: 'sqlite',
+      env: 'local',
+      filePath: dbPath,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    });
+
+    // Sayfalama + sıralama
+    const page1 = await driver.fetchTableRows('main', 'urunler', {
+      limit: 2,
+      offset: 0,
+      orderBy: 'fiyat',
+      orderDir: 'DESC',
+    });
+    expect(page1.totalCount).toBe(3);
+    expect(page1.rows).toHaveLength(2);
+    expect(Number(page1.rows[0]?.fiyat)).toBeGreaterThanOrEqual(Number(page1.rows[1]?.fiyat));
+
+    // Filtreleme
+    const filtered = await driver.fetchTableRows('main', 'kullanicilar', {
+      limit: 50,
+      offset: 0,
+      filterText: 'ayse@pardus.org.tr',
+    });
+    expect(filtered.totalCount).toBe(1);
+    expect(filtered.rows[0]?.ad_soyad).toBe('Ayşe Yılmaz');
+
+    // Satır ekleme + güncelleme + silme
+    const inserted = await driver.insertRow('main', 'kategoriler', {
+      ad: 'Aksesuar',
+      aciklama: 'Kablo ve adaptörler',
+    });
+    expect(inserted).toBe(1);
+
+    const cats = await driver.fetchTableRows('main', 'kategoriler', {
+      limit: 50,
+      offset: 0,
+      filterText: 'Aksesuar',
+    });
+    const newId = cats.rows[0]?.id;
+    expect(newId).toBeDefined();
+
+    const updated = await driver.updateCell(
+      'main',
+      'kategoriler',
+      'id',
+      newId,
+      'aciklama',
+      'Güncellenmiş açıklama',
+    );
+    expect(updated).toBe(1);
+
+    const deleted = await driver.deleteRows('main', 'kategoriler', 'id', [newId]);
+    expect(deleted).toBe(1);
+
+    // İptal edilen sorgu
+    await driver.cancelQuery('q-cancel');
+    await expect(driver.executeQuery('q-cancel', 'SELECT 1')).rejects.toThrow(/iptal/i);
+
+    await driver.disconnect();
+  });
 });

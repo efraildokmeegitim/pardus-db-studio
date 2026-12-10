@@ -6,6 +6,8 @@ import type {
   QueryResult,
   SchemaInfo,
   TableInfo,
+  TableRowsOptions,
+  TableRowsResult,
 } from '../../../src/types/database';
 
 export interface DatabaseDriver {
@@ -18,4 +20,15 @@ export interface DatabaseDriver {
   getForeignKeys(schema: string): Promise<ForeignKeyInfo[]>;
   executeQuery(queryId: string, sql: string, params?: unknown[]): Promise<QueryResult>;
   cancelQuery(queryId: string): Promise<boolean>;
+  fetchTableRows(schema: string, table: string, options: TableRowsOptions): Promise<TableRowsResult>;
+  updateCell(
+    schema: string,
+    table: string,
+    pkColumn: string,
+    pkValue: unknown,
+    targetColumn: string,
+    newValue: unknown,
+  ): Promise<number>;
+  insertRow(schema: string, table: string, values: Record<string, unknown>): Promise<number>;
+  deleteRows(schema: string, table: string, pkColumn: string, pkValues: unknown[]): Promise<number>;
 }

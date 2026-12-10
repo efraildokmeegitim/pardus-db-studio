@@ -85,6 +85,23 @@ export interface QueryResult {
   truncated?: boolean;
 }
 
+export interface TableRowsOptions {
+  limit: number;
+  offset: number;
+  orderBy?: string;
+  orderDir?: 'ASC' | 'DESC';
+  filterText?: string;
+}
+
+export interface TableRowsResult {
+  columns: QueryColumn[];
+  rows: Record<string, unknown>[];
+  totalCount: number;
+  limit: number;
+  offset: number;
+  executionTimeMs: number;
+}
+
 export type WorkerAction =
   | 'testConnection'
   | 'connect'
@@ -95,7 +112,11 @@ export type WorkerAction =
   | 'getForeignKeys'
   | 'executeQuery'
   | 'cancelQuery'
-  | 'createSampleSqlite';
+  | 'createSampleSqlite'
+  | 'fetchTableRows'
+  | 'updateCell'
+  | 'insertRow'
+  | 'deleteRows';
 
 export interface WorkerRequest {
   requestId: string;
@@ -108,6 +129,13 @@ export interface WorkerRequest {
   params?: unknown[];
   queryId?: string;
   filePath?: string;
+  options?: TableRowsOptions;
+  pkColumn?: string;
+  pkValue?: unknown;
+  pkValues?: unknown[];
+  targetColumn?: string;
+  newValue?: unknown;
+  values?: Record<string, unknown>;
 }
 
 export interface WorkerResponse<T = unknown> {

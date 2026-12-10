@@ -7,7 +7,10 @@ import type {
   QueryResult,
   SchemaInfo,
   TableInfo,
+  TableRowsOptions,
+  TableRowsResult,
 } from '../../../src/types/database';
+import { escapeIdentifier, qualifyTableName } from './escaping';
 import type { DatabaseDriver } from './types';
 
 function buildPoolConfig(config: ConnectionConfig): PoolConfig {
@@ -280,5 +283,108 @@ export class PostgresDriver implements DatabaseDriver {
       [pid],
     );
     return Boolean(res.rows[0]?.cancelled);
+  }
+
+  async fetchTableRows(
+    schema: string,
+    table: string,
+    options: TableRowsOptions,
+  ): Promise<TableRowsResult> {
+    const pool = this.getPool();
+    const started = performance.now();
+    const qualified = qualifyTableName('postgres', schema, table);
+    const cols = await this.getTableColumns(schema, table);
+
+    let whereSql = '';
+    const whereParams: unknown[] = [];
+    const filter = options.filterText?.trim();
+    if (filter && cols.length > 0) {
+      whereParams.push(`%${filter}%`);
+      const clauses = cols.map((c) => `CAST(${escapeIdentifier('postgres', c.name)} AS TEXT) ILIKE $1`);
+      whereSql = `WHERE (${clauses.join(' OR ')})`;
+    }
+
+    const countRes = await pool.query<{ total: string }>(
+      `SELECT COUNT(*)::text AS total FROM ${qualified} ${whereSql}`,
+      whereParams,
+    );
+    const totalCount = Number(countRes.rows[0]?.total ?? 0);
+
+    let orderSql = '';
+    if (options.orderBy && cols.some((c) => c.name === options.orderBy)) {
+      const dir = options.orderDir === 'DESC' ? 'DESC' : 'ASC';
+      orderSql = `ORDER BY ${escapeIdentifier('postgres', options.orderBy)} ${dir}`;
+    }
+
+    const limit = Math.max(1, Math.min(options.limit || 500, 2000));
+    const offset = Math.max(0, options.offset || 0);
+    const limitIdx = whereParams.length + 1;
+    const offsetIdx = whereParams.length + 2;
+
+    const dataRes = await pool.query(
+      `SELECT * FROM ${qualified} ${whereSql} ${orderSql} LIMIT $${limitIdx} OFFSET $${offsetIdx}`,
+      [...whereParams, limit, offset],
+    );
+
+    return {
+      columns: cols.map((c) => ({ name: c.name, dataType: c.dataType })),
+      rows: dataRes.rows as Record<string, unknown>[],
+      totalCount,
+      limit,
+      offset,
+      executionTimeMs: Math.max(1, Math.round(performance.now() - started)),
+    };
+  }
+
+  async updateCell(
+    schema: string,
+    table: string,
+    pkColumn: string,
+    pkValue: unknown,
+    targetColumn: string,
+    newValue: unknown,
+  ): Promise<number> {
+    const pool = this.getPool();
+    const qualified = qualifyTableName('postgres', schema, table);
+    const sql = `UPDATE ${qualified} SET ${escapeIdentifier('postgres', targetColumn)} = $1 WHERE ${escapeIdentifier('postgres', pkColumn)} = $2`;
+    const res = await pool.query(sql, [newValue, pkValue]);
+    return res.rowCount ?? 0;
+  }
+
+  async insertRow(
+    schema: string,
+    table: string,
+    values: Record<string, unknown>,
+  ): Promise<number> {
+    const pool = this.getPool();
+    const qualified = qualifyTableName('postgres', schema, table);
+    const entries = Object.entries(values).filter(([, v]) => v !== undefined);
+    if (entries.length === 0) {
+      const res = await pool.query(`INSERT INTO ${qualified} DEFAULT VALUES`);
+      return res.rowCount ?? 0;
+    }
+    const colsSql = entries.map(([k]) => escapeIdentifier('postgres', k)).join(', ');
+    const placeholders = entries.map((_, i) => `$${i + 1}`).join(', ');
+    const params = entries.map(([, v]) => v);
+    const res = await pool.query(
+      `INSERT INTO ${qualified} (${colsSql}) VALUES (${placeholders})`,
+      params,
+    );
+    return res.rowCount ?? 0;
+  }
+
+  async deleteRows(
+    schema: string,
+    table: string,
+    pkColumn: string,
+    pkValues: unknown[],
+  ): Promise<number> {
+    if (pkValues.length === 0) return 0;
+    const pool = this.getPool();
+    const qualified = qualifyTableName('postgres', schema, table);
+    const placeholders = pkValues.map((_, i) => `$${i + 1}`).join(', ');
+    const sql = `DELETE FROM ${qualified} WHERE ${escapeIdentifier('postgres', pkColumn)} IN (${placeholders})`;
+    const res = await pool.query(sql, pkValues);
+    return res.rowCount ?? 0;
   }
 }

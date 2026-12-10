@@ -64,6 +64,8 @@
     "phaseBadge": "Faz 1 — Çekirdek Motor & Şema Gezgini"
   },
   "tableView": {
+    "dataTab": "Veri",
+    "structureTab": "Yapı",
     "columnsTitle": "Kolon Yapısı",
     "relationsTitle": "Yabancı Anahtar İlişkileri",
     "colName": "Kolon",
@@ -75,7 +77,33 @@
     "yes": "Evet",
     "no": "Hayır",
     "noRelations": "Bu tabloda tanımlı yabancı anahtar ilişkisi yok.",
-    "phase2Hint": "Veri ızgarası (Data Grid) ve SQL editörü Faz 2'de aktif olacaktır."
+    "addRow": "Satır Ekle",
+    "deleteSelected": "Seçilileri Sil ({{count}})",
+    "filterPlaceholder": "Tablo içinde ara...",
+    "totalRows": "Toplam {{total}} satır",
+    "showingRange": "{{start}}-{{end}} / {{total}}",
+    "prevPage": "Önceki",
+    "nextPage": "Sonraki",
+    "pkRequiredHint": "Hücre düzenleme ve satır silme için tabloda Birincil Anahtar (PK) olmalıdır.",
+    "inlineEditHint": "Düzenlemek için hücreye çift tıklayın (Enter: Kaydet, Esc: İptal)",
+    "noRows": "Kayıt bulunamadı.",
+    "insertTitle": "Yeni Satır Ekle",
+    "insertEmptyHint": "Boş bırakılan alanlar varsayılan değer veya NULL olarak gönderilir."
+  },
+  "sqlEditor": {
+    "newSqlTab": "Yeni SQL",
+    "run": "Çalıştır",
+    "runHint": "Ctrl+Enter (Seçili alan varsa sadece onu çalıştırır)",
+    "cancel": "Sorguyu Durdur",
+    "format": "Biçimlendir",
+    "running": "Sorgu çalıştırılıyor...",
+    "executionTime": "{{ms}} ms",
+    "rowsReturned": "{{count}} satır",
+    "affectedRows": "{{count}} satır etkilendi",
+    "truncatedWarning": "Performans için ilk {{count}} satır gösteriliyor.",
+    "querySuccess": "Sorgu başarıyla tamamlandı.",
+    "emptyResult": "Sorgu sonuç döndürmedi.",
+    "placeholderHint": "-- SQL sorgunuzu yazın ve Ctrl+Enter ile çalıştırın"
   },
   "statusBar": {
     "disconnected": "Bağlı değil",

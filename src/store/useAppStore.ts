@@ -3,6 +3,7 @@ import type {
   ColumnInfo,
   ConnectionConfig,
   ForeignKeyInfo,
+  QueryResult,
   SchemaInfo,
   TableInfo,
 } from '../types/database';
@@ -25,6 +26,14 @@ export interface WorkspaceTab {
   table?: string;
 }
 
+export interface SqlTabRuntime {
+  sql: string;
+  isRunning: boolean;
+  activeQueryId: string | null;
+  result: QueryResult | null;
+  error: string | null;
+}
+
 interface AppState {
   theme: ThemeMode;
   locale: Locale;
@@ -42,6 +51,7 @@ interface AppState {
 
   tabs: WorkspaceTab[];
   activeTabId: string | null;
+  sqlTabsState: Record<string, SqlTabRuntime>;
   backgroundTaskCount: number;
 
   connectionModalOpen: boolean;
@@ -66,6 +76,10 @@ interface AppState {
   loadTablesForSchema: (connectionId: string, schema: string) => Promise<void>;
   loadColumnsForTable: (connectionId: string, schema: string, table: string) => Promise<void>;
   openTableTab: (connectionId: string, schema: string, table: string) => Promise<void>;
+  openSqlTab: (connectionId?: string) => void;
+  updateSqlText: (tabId: string, sql: string) => void;
+  runSqlInTab: (tabId: string, sqlOverride?: string) => Promise<void>;
+  cancelSqlInTab: (tabId: string) => Promise<void>;
   closeTab: (tabId: string) => void;
   setActiveTab: (tabId: string) => void;
 }
@@ -105,6 +119,7 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   tabs: [],
   activeTabId: null,
+  sqlTabsState: {},
   backgroundTaskCount: 0,
 
   connectionModalOpen: false,
@@ -241,6 +256,23 @@ export const useAppStore = create<AppState>((set, get) => ({
         tablesBySchema: { ...s.tablesBySchema, [schema]: tables },
         foreignKeysBySchema: { ...s.foreignKeysBySchema, [schema]: fks },
       }));
+
+      // Arka planda Monaco IntelliSense için kolonları önbellekle
+      void Promise.all(
+        tables.slice(0, 40).map(async (tbl) => {
+          const key = `${schema}.${tbl.name}`;
+          if (!get().columnsByTable[key]) {
+            const cols = await window.pardusDb.db
+              .getTableColumns(connectionId, schema, tbl.name)
+              .catch(() => null);
+            if (cols) {
+              set((s) => ({
+                columnsByTable: { ...s.columnsByTable, [key]: cols },
+              }));
+            }
+          }
+        }),
+      );
     } finally {
       set((s) => ({ backgroundTaskCount: Math.max(0, s.backgroundTaskCount - 1) }));
     }
@@ -278,6 +310,122 @@ export const useAppStore = create<AppState>((set, get) => ({
     if (!get().columnsByTable[key]) {
       await get().loadColumnsForTable(connectionId, schema, table);
     }
+  },
+
+  openSqlTab: (connectionId) => {
+    const targetConnId = connectionId ?? get().activeConnectionId;
+    if (!targetConnId) return;
+    const sqlCount = get().tabs.filter((t) => t.type === 'sql').length + 1;
+    const tabId = `sql:${crypto.randomUUID()}`;
+    const nextTab: WorkspaceTab = {
+      id: tabId,
+      type: 'sql',
+      title: `SQL ${sqlCount}`,
+      connectionId: targetConnId,
+    };
+    set((s) => ({
+      tabs: [...s.tabs, nextTab],
+      activeTabId: tabId,
+      sqlTabsState: {
+        ...s.sqlTabsState,
+        [tabId]: {
+          sql: '',
+          isRunning: false,
+          activeQueryId: null,
+          result: null,
+          error: null,
+        },
+      },
+    }));
+  },
+
+  updateSqlText: (tabId, sql) => {
+    set((s) => {
+      const prev = s.sqlTabsState[tabId] ?? {
+        sql: '',
+        isRunning: false,
+        activeQueryId: null,
+        result: null,
+        error: null,
+      };
+      return {
+        sqlTabsState: {
+          ...s.sqlTabsState,
+          [tabId]: { ...prev, sql },
+        },
+      };
+    });
+  },
+
+  runSqlInTab: async (tabId, sqlOverride) => {
+    const tab = get().tabs.find((t) => t.id === tabId);
+    const state = get().sqlTabsState[tabId];
+    if (!tab || !state) return;
+
+    const sqlToRun = (sqlOverride ?? state.sql).trim();
+    if (!sqlToRun) return;
+
+    const queryId = crypto.randomUUID();
+    set((s) => ({
+      backgroundTaskCount: s.backgroundTaskCount + 1,
+      sqlTabsState: {
+        ...s.sqlTabsState,
+        [tabId]: {
+          ...state,
+          isRunning: true,
+          activeQueryId: queryId,
+          error: null,
+        },
+      },
+    }));
+
+    try {
+      const result = await window.pardusDb.db.executeQuery(tab.connectionId, queryId, sqlToRun);
+      set((s) => ({
+        sqlTabsState: {
+          ...s.sqlTabsState,
+          [tabId]: {
+            ...(s.sqlTabsState[tabId] ?? state),
+            isRunning: false,
+            activeQueryId: null,
+            result,
+            error: null,
+          },
+        },
+      }));
+    } catch (err) {
+      set((s) => ({
+        sqlTabsState: {
+          ...s.sqlTabsState,
+          [tabId]: {
+            ...(s.sqlTabsState[tabId] ?? state),
+            isRunning: false,
+            activeQueryId: null,
+            error: err instanceof Error ? err.message : String(err),
+          },
+        },
+      }));
+    } finally {
+      set((s) => ({ backgroundTaskCount: Math.max(0, s.backgroundTaskCount - 1) }));
+    }
+  },
+
+  cancelSqlInTab: async (tabId) => {
+    const tab = get().tabs.find((t) => t.id === tabId);
+    const state = get().sqlTabsState[tabId];
+    if (!tab || !state?.activeQueryId) return;
+    await window.pardusDb.db.cancelQuery(tab.connectionId, state.activeQueryId);
+    set((s) => ({
+      sqlTabsState: {
+        ...s.sqlTabsState,
+        [tabId]: {
+          ...(s.sqlTabsState[tabId] ?? state),
+          isRunning: false,
+          activeQueryId: null,
+          error: 'Sorgu kullanıcı tarafından iptal edildi.',
+        },
+      },
+    }));
   },
 
   closeTab: (tabId) => {

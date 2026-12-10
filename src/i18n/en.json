@@ -64,6 +64,8 @@
     "phaseBadge": "Phase 1 — Core Engine & Schema Explorer"
   },
   "tableView": {
+    "dataTab": "Data",
+    "structureTab": "Structure",
     "columnsTitle": "Column Structure",
     "relationsTitle": "Foreign Key Relations",
     "colName": "Column",
@@ -75,7 +77,33 @@
     "yes": "Yes",
     "no": "No",
     "noRelations": "No foreign key relations defined on this table.",
-    "phase2Hint": "Virtualized Data Grid and Monaco SQL Editor will be enabled in Phase 2."
+    "addRow": "Add Row",
+    "deleteSelected": "Delete Selected ({{count}})",
+    "filterPlaceholder": "Filter rows...",
+    "totalRows": "{{total}} total rows",
+    "showingRange": "{{start}}-{{end}} of {{total}}",
+    "prevPage": "Previous",
+    "nextPage": "Next",
+    "pkRequiredHint": "A Primary Key (PK) is required for inline editing and row deletion.",
+    "inlineEditHint": "Double-click a cell to edit (Enter: Save, Esc: Cancel)",
+    "noRows": "No rows found.",
+    "insertTitle": "Insert New Row",
+    "insertEmptyHint": "Blank fields will use default values or NULL."
+  },
+  "sqlEditor": {
+    "newSqlTab": "New SQL",
+    "run": "Run",
+    "runHint": "Ctrl+Enter (Runs selection if text is selected)",
+    "cancel": "Stop Query",
+    "format": "Format",
+    "running": "Executing query...",
+    "executionTime": "{{ms}} ms",
+    "rowsReturned": "{{count}} rows",
+    "affectedRows": "{{count}} row(s) affected",
+    "truncatedWarning": "Showing first {{count}} rows for performance.",
+    "querySuccess": "Query executed successfully.",
+    "emptyResult": "Query returned no rows.",
+    "placeholderHint": "-- Write your SQL query and press Ctrl+Enter to execute"
   },
   "statusBar": {
     "disconnected": "Disconnected",

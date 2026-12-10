@@ -7,6 +7,8 @@ import type {
   QueryResult,
   SchemaInfo,
   TableInfo,
+  TableRowsOptions,
+  TableRowsResult,
 } from '../src/types/database';
 
 export interface PardusDbApi {
@@ -34,6 +36,34 @@ export interface PardusDbApi {
       params?: unknown[],
     ) => Promise<QueryResult>;
     cancelQuery: (connectionId: string, queryId: string) => Promise<boolean>;
+    fetchTableRows: (
+      connectionId: string,
+      schema: string,
+      table: string,
+      options: TableRowsOptions,
+    ) => Promise<TableRowsResult>;
+    updateCell: (
+      connectionId: string,
+      schema: string,
+      table: string,
+      pkColumn: string,
+      pkValue: unknown,
+      targetColumn: string,
+      newValue: unknown,
+    ) => Promise<number>;
+    insertRow: (
+      connectionId: string,
+      schema: string,
+      table: string,
+      values: Record<string, unknown>,
+    ) => Promise<number>;
+    deleteRows: (
+      connectionId: string,
+      schema: string,
+      table: string,
+      pkColumn: string,
+      pkValues: unknown[],
+    ) => Promise<number>;
     createSampleSqlite: () => Promise<ConnectionConfig>;
   };
   dialog: {
@@ -62,6 +92,14 @@ const api: PardusDbApi = {
       ipcRenderer.invoke('db:executeQuery', connectionId, queryId, sql, params),
     cancelQuery: (connectionId, queryId) =>
       ipcRenderer.invoke('db:cancelQuery', connectionId, queryId),
+    fetchTableRows: (connectionId, schema, table, options) =>
+      ipcRenderer.invoke('db:fetchTableRows', connectionId, schema, table, options),
+    updateCell: (connectionId, schema, table, pkColumn, pkValue, targetColumn, newValue) =>
+      ipcRenderer.invoke('db:updateCell', connectionId, schema, table, pkColumn, pkValue, targetColumn, newValue),
+    insertRow: (connectionId, schema, table, values) =>
+      ipcRenderer.invoke('db:insertRow', connectionId, schema, table, values),
+    deleteRows: (connectionId, schema, table, pkColumn, pkValues) =>
+      ipcRenderer.invoke('db:deleteRows', connectionId, schema, table, pkColumn, pkValues),
     createSampleSqlite: () => ipcRenderer.invoke('db:createSampleSqlite'),
   },
   dialog: {

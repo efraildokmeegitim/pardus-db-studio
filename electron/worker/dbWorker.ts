@@ -104,6 +104,54 @@ async function handleRequest(req: WorkerRequest): Promise<WorkerResponse> {
         return { requestId: req.requestId, ok: true, data: req.filePath };
       }
 
+      case 'fetchTableRows': {
+        const driver = activeDrivers.get(req.connectionId ?? '');
+        if (!driver) throw new Error('Aktif veritabanı bağlantısı bulunamadı');
+        if (!req.table || !req.options) throw new Error('Tablo veya sayfalama seçenekleri eksik');
+        const rowsRes = await driver.fetchTableRows(req.schema ?? 'main', req.table, req.options);
+        return { requestId: req.requestId, ok: true, data: rowsRes };
+      }
+
+      case 'updateCell': {
+        const driver = activeDrivers.get(req.connectionId ?? '');
+        if (!driver) throw new Error('Aktif veritabanı bağlantısı bulunamadı');
+        if (!req.table || !req.pkColumn || !req.targetColumn) {
+          throw new Error('Güncelleme parametreleri eksik');
+        }
+        const affected = await driver.updateCell(
+          req.schema ?? 'main',
+          req.table,
+          req.pkColumn,
+          req.pkValue,
+          req.targetColumn,
+          req.newValue,
+        );
+        return { requestId: req.requestId, ok: true, data: affected };
+      }
+
+      case 'insertRow': {
+        const driver = activeDrivers.get(req.connectionId ?? '');
+        if (!driver) throw new Error('Aktif veritabanı bağlantısı bulunamadı');
+        if (!req.table || !req.values) throw new Error('Eklenecek satır verisi eksik');
+        const affected = await driver.insertRow(req.schema ?? 'main', req.table, req.values);
+        return { requestId: req.requestId, ok: true, data: affected };
+      }
+
+      case 'deleteRows': {
+        const driver = activeDrivers.get(req.connectionId ?? '');
+        if (!driver) throw new Error('Aktif veritabanı bağlantısı bulunamadı');
+        if (!req.table || !req.pkColumn || !req.pkValues) {
+          throw new Error('Silme parametreleri eksik');
+        }
+        const affected = await driver.deleteRows(
+          req.schema ?? 'main',
+          req.table,
+          req.pkColumn,
+          req.pkValues,
+        );
+        return { requestId: req.requestId, ok: true, data: affected };
+      }
+
       default:
         throw new Error(`Bilinmeyen worker komutu: ${String(req.action)}`);
     }

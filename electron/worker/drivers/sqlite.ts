@@ -9,6 +9,8 @@ import type {
   QueryResult,
   SchemaInfo,
   TableInfo,
+  TableRowsOptions,
+  TableRowsResult,
 } from '../../../src/types/database';
 import { escapeIdentifier } from './escaping';
 import type { DatabaseDriver } from './types';
@@ -310,6 +312,106 @@ export class SqliteDriver implements DatabaseDriver {
   async cancelQuery(queryId: string): Promise<boolean> {
     this.cancelledQueries.add(queryId);
     return true;
+  }
+
+  async fetchTableRows(
+    schema: string,
+    table: string,
+    options: TableRowsOptions,
+  ): Promise<TableRowsResult> {
+    const db = this.getDb();
+    const started = performance.now();
+    const escapedTable = escapeIdentifier('sqlite', table);
+    const cols = await this.getTableColumns(schema, table);
+
+    let whereSql = '';
+    const whereParams: SQLInputValue[] = [];
+    const filter = options.filterText?.trim();
+    if (filter && cols.length > 0) {
+      const pattern = `%${filter}%`;
+      const clauses = cols.map((c) => `CAST(${escapeIdentifier('sqlite', c.name)} AS TEXT) LIKE ?`);
+      whereSql = `WHERE (${clauses.join(' OR ')})`;
+      for (let i = 0; i < cols.length; i += 1) {
+        whereParams.push(pattern);
+      }
+    }
+
+    const countRow = db
+      .prepare(`SELECT COUNT(*) AS total FROM ${escapedTable} ${whereSql}`)
+      .get(...whereParams) as { total: number } | undefined;
+    const totalCount = Number(countRow?.total ?? 0);
+
+    let orderSql = '';
+    if (options.orderBy && cols.some((c) => c.name === options.orderBy)) {
+      const dir = options.orderDir === 'DESC' ? 'DESC' : 'ASC';
+      orderSql = `ORDER BY ${escapeIdentifier('sqlite', options.orderBy)} ${dir}`;
+    }
+
+    const limit = Math.max(1, Math.min(options.limit || DEFAULT_ROW_LIMIT, 2000));
+    const offset = Math.max(0, options.offset || 0);
+
+    const rawRows = db
+      .prepare(`SELECT * FROM ${escapedTable} ${whereSql} ${orderSql} LIMIT ? OFFSET ?`)
+      .all(...whereParams, limit, offset) as Record<string, unknown>[];
+
+    const rows = rawRows.map(normalizeRow);
+    return {
+      columns: cols.map((c) => ({ name: c.name, dataType: c.dataType })),
+      rows,
+      totalCount,
+      limit,
+      offset,
+      executionTimeMs: Math.max(1, Math.round(performance.now() - started)),
+    };
+  }
+
+  async updateCell(
+    _schema: string,
+    table: string,
+    pkColumn: string,
+    pkValue: unknown,
+    targetColumn: string,
+    newValue: unknown,
+  ): Promise<number> {
+    const db = this.getDb();
+    const sql = `UPDATE ${escapeIdentifier('sqlite', table)} SET ${escapeIdentifier('sqlite', targetColumn)} = ? WHERE ${escapeIdentifier('sqlite', pkColumn)} = ?`;
+    const info = db.prepare(sql).run(newValue as SQLInputValue, pkValue as SQLInputValue);
+    return Number(info.changes ?? 0);
+  }
+
+  async insertRow(
+    _schema: string,
+    table: string,
+    values: Record<string, unknown>,
+  ): Promise<number> {
+    const db = this.getDb();
+    const entries = Object.entries(values).filter(([, v]) => v !== undefined);
+    const escapedTable = escapeIdentifier('sqlite', table);
+    if (entries.length === 0) {
+      const info = db.prepare(`INSERT INTO ${escapedTable} DEFAULT VALUES`).run();
+      return Number(info.changes ?? 0);
+    }
+    const colsSql = entries.map(([k]) => escapeIdentifier('sqlite', k)).join(', ');
+    const placeholders = entries.map(() => '?').join(', ');
+    const params = entries.map(([, v]) => v as SQLInputValue);
+    const info = db
+      .prepare(`INSERT INTO ${escapedTable} (${colsSql}) VALUES (${placeholders})`)
+      .run(...params);
+    return Number(info.changes ?? 0);
+  }
+
+  async deleteRows(
+    _schema: string,
+    table: string,
+    pkColumn: string,
+    pkValues: unknown[],
+  ): Promise<number> {
+    if (pkValues.length === 0) return 0;
+    const db = this.getDb();
+    const placeholders = pkValues.map(() => '?').join(', ');
+    const sql = `DELETE FROM ${escapeIdentifier('sqlite', table)} WHERE ${escapeIdentifier('sqlite', pkColumn)} IN (${placeholders})`;
+    const info = db.prepare(sql).run(...(pkValues as SQLInputValue[]));
+    return Number(info.changes ?? 0);
   }
 
   static createSampleDatabase(targetPath: string): void {

@@ -17,6 +17,8 @@ import type {
   QueryResult,
   SchemaInfo,
   TableInfo,
+  TableRowsOptions,
+  TableRowsResult,
   WorkerRequest,
   WorkerResponse,
 } from '../src/types/database';
@@ -213,6 +215,71 @@ function registerIpcHandlers(): void {
       queryId,
     });
   });
+
+  ipcMain.handle(
+    'db:fetchTableRows',
+    async (_event, connectionId: string, schema: string, table: string, options: TableRowsOptions) => {
+      return sendWorkerRequest<TableRowsResult>({
+        action: 'fetchTableRows',
+        connectionId,
+        schema,
+        table,
+        options,
+      });
+    },
+  );
+
+  ipcMain.handle(
+    'db:updateCell',
+    async (
+      _event,
+      connectionId: string,
+      schema: string,
+      table: string,
+      pkColumn: string,
+      pkValue: unknown,
+      targetColumn: string,
+      newValue: unknown,
+    ) => {
+      return sendWorkerRequest<number>({
+        action: 'updateCell',
+        connectionId,
+        schema,
+        table,
+        pkColumn,
+        pkValue,
+        targetColumn,
+        newValue,
+      });
+    },
+  );
+
+  ipcMain.handle(
+    'db:insertRow',
+    async (_event, connectionId: string, schema: string, table: string, values: Record<string, unknown>) => {
+      return sendWorkerRequest<number>({
+        action: 'insertRow',
+        connectionId,
+        schema,
+        table,
+        values,
+      });
+    },
+  );
+
+  ipcMain.handle(
+    'db:deleteRows',
+    async (_event, connectionId: string, schema: string, table: string, pkColumn: string, pkValues: unknown[]) => {
+      return sendWorkerRequest<number>({
+        action: 'deleteRows',
+        connectionId,
+        schema,
+        table,
+        pkColumn,
+        pkValues,
+      });
+    },
+  );
 
   ipcMain.handle('db:createSampleSqlite', async () => {
     const samplePath = path.join(app.getPath('userData'), 'samples', 'pardus_ornek.db');
