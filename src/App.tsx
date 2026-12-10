@@ -10,6 +10,7 @@ import { CommandPalette } from './components/layout/CommandPalette';
 import { GlobalSchemaSearchModal } from './components/layout/GlobalSchemaSearchModal';
 import { ToastContainer } from './components/layout/ToastContainer';
 import { BackupDumpModal } from './components/workspace/BackupDumpModal';
+import { UniversalImportModal } from './components/transfer/UniversalImportModal';
 import { useT } from './i18n';
 import { useAppStore } from './store/useAppStore';
 
@@ -93,6 +94,7 @@ export const App: React.FC = () => {
       <CommandPalette />
       <GlobalSchemaSearchModal />
       <BackupDumpModal />
+      <UniversalImportModal />
       <ToastContainer />
     </div>
   );

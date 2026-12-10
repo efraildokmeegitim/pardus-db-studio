@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
+  ArrowLeftRight,
   ChevronDown,
   ChevronUp,
   Database,
@@ -65,6 +66,7 @@ export const RibbonMenu: React.FC = () => {
     toggleRibbon,
     setCommandPaletteOpen,
     setBackupModalOpen,
+    setUniversalImportOpen,
     setSchemaSearchOpen,
     openConnectionModal,
     createAndConnectSample,
@@ -199,6 +201,12 @@ export const RibbonMenu: React.FC = () => {
               <RibbonDivider />
               <RibbonBtn
                 disabled={!activeConnectionId}
+                icon={<ArrowLeftRight className="w-4 h-4 text-pk-gold" />}
+                label={t('transfer.ribbonImport')}
+                onClick={() => setUniversalImportOpen(true)}
+              />
+              <RibbonBtn
+                disabled={!activeConnectionId}
                 icon={<HardDriveDownload className="w-4 h-4 text-accent" />}
                 label={t('backup.ribbonLabel')}
                 onClick={() => setBackupModalOpen(true)}
@@ -263,6 +271,20 @@ export const RibbonMenu: React.FC = () => {
 
           {activeRibbonTab === 'data' && (
             <>
+              <RibbonBtn
+                accent
+                disabled={!activeConnectionId}
+                icon={<ArrowLeftRight className="w-4 h-4" />}
+                label={t('transfer.ribbonImport')}
+                onClick={() => setUniversalImportOpen(true)}
+              />
+              <RibbonBtn
+                disabled={!activeConnectionId}
+                icon={<HardDriveDownload className="w-4 h-4 text-accent" />}
+                label={t('backup.ribbonLabel')}
+                onClick={() => setBackupModalOpen(true)}
+              />
+              <RibbonDivider />
               <RibbonBtn
                 disabled={!activeConnectionId}
                 icon={<LayoutDashboard className="w-4 h-4 text-accent" />}

@@ -34,6 +34,7 @@
     "react-dom": "^18.3.1",
     "sql-formatter": "^15.10.0",
     "tailwind-merge": "^3.3.0",
+    "xlsx": "^0.18.5",
     "zustand": "^5.0.5"
   },
   "devDependencies": {

@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 import { useT } from '../../i18n';
 import { useAppStore } from '../../store/useAppStore';
+import { downloadBinaryFile, exportTablesToExcelBytes } from '../../utils/excelUtils';
 import { downloadBlob, exportToCsv, exportToJson } from '../../utils/exportData';
 import { generateSmartSql, getSmartPromptSuggestions } from '../../utils/smartSqlGenerator';
 import { analyzeSqlSafety, suggestJoinsForSql } from '../../utils/sqlSafety';
@@ -439,6 +440,25 @@ export const SqlEditorTab: React.FC<{ tabId: string }> = ({ tabId }) => {
                       >
                         <Download className="w-3 h-3" />
                         {t('export.json')}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          downloadBinaryFile(
+                            'sorgu_sonucu.xlsx',
+                            exportTablesToExcelBytes([
+                              {
+                                name: 'Sonuc',
+                                columns: state.result!.columns.map((c) => c.name),
+                                rows: state.result!.rows,
+                              },
+                            ]),
+                          )
+                        }
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-border bg-elevated hover:bg-canvas text-[11px] text-success hover:text-text-primary"
+                      >
+                        <Download className="w-3 h-3" />
+                        Excel
                       </button>
                     </div>
                   )}

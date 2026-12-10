@@ -19,6 +19,10 @@ import { useT } from '../../i18n';
 import { useAppStore } from '../../store/useAppStore';
 import type { TableRowsResult } from '../../types/database';
 import {
+  downloadBinaryFile,
+  exportTablesToExcelBytes,
+} from '../../utils/excelUtils';
+import {
   downloadBlob,
   exportToCsv,
   exportToJson,
@@ -367,6 +371,25 @@ export const TableTabView: React.FC<TableTabViewProps> = ({ connectionId, schema
                   >
                     <Download className="w-3 h-3" />
                     {t('export.sql')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      downloadBinaryFile(
+                        `${table}.xlsx`,
+                        exportTablesToExcelBytes([
+                          {
+                            name: table,
+                            columns: rowsResult.columns.map((c) => c.name),
+                            rows: rowsResult.rows,
+                          },
+                        ]),
+                      )
+                    }
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded border border-border bg-elevated hover:bg-canvas text-[11px] text-success hover:text-text-primary"
+                  >
+                    <Download className="w-3 h-3" />
+                    Excel
                   </button>
                 </div>
               )}

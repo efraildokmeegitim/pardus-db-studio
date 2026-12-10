@@ -1,10 +1,24 @@
 import React, { useMemo, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
-import { Check, Copy, Download, HardDriveDownload, Loader2, X } from 'lucide-react';
+import {
+  Check,
+  CheckCircle2,
+  Copy,
+  Database,
+  Download,
+  FileCode2,
+  FileSpreadsheet,
+  HardDriveDownload,
+  Loader2,
+  X,
+} from 'lucide-react';
 import { useT } from '../../i18n';
 import { useAppStore } from '../../store/useAppStore';
+import { downloadBinaryFile, exportTablesToExcelBytes } from '../../utils/excelUtils';
 import { downloadBlob } from '../../utils/exportData';
 import { generateSchemaDumpSql } from '../../utils/sqlDump';
+
+type ExportFormat = 'sql' | 'excel' | 'sqlite';
 
 export const BackupDumpModal: React.FC = () => {
   const t = useT();
@@ -17,6 +31,7 @@ export const BackupDumpModal: React.FC = () => {
     tablesBySchema,
     columnsByTable,
     foreignKeysBySchema,
+    pushToast,
   } = useAppStore();
 
   const conn = connections.find((c) => c.id === activeConnectionId);
@@ -29,15 +44,18 @@ export const BackupDumpModal: React.FC = () => {
     [schemas, foreignKeysBySchema],
   );
 
+  const [format, setFormat] = useState<ExportFormat>('sql');
   const [includeSchema, setIncludeSchema] = useState(true);
   const [includeData, setIncludeData] = useState(true);
   const [generating, setGenerating] = useState(false);
   const [dumpSql, setDumpSql] = useState('');
   const [copied, setCopied] = useState(false);
+  const [doneMsg, setDoneMsg] = useState<string | null>(null);
 
-  const handleGenerate = async () => {
+  const handleGenerateSql = async () => {
     if (!activeConnectionId) return;
     setGenerating(true);
+    setDoneMsg(null);
     try {
       const rowsByTable: Record<string, Record<string, unknown>[]> = {};
       if (includeData) {
@@ -60,6 +78,62 @@ export const BackupDumpModal: React.FC = () => {
         { includeSchema, includeData },
       );
       setDumpSql(sql);
+    } finally {
+      setGenerating(false);
+    }
+  };
+
+  const handleExportExcel = async () => {
+    if (!activeConnectionId) return;
+    setGenerating(true);
+    setDoneMsg(null);
+    try {
+      const sheets = [];
+      for (const tbl of allTables) {
+        const res = await window.pardusDb.db.fetchTableRows(
+          activeConnectionId,
+          tbl.schema,
+          tbl.name,
+          { limit: 2000, offset: 0 },
+        );
+        sheets.push({
+          name: tbl.name,
+          columns: res.columns.map((c) => c.name),
+          rows: res.rows,
+        });
+      }
+      const bytes = exportTablesToExcelBytes(sheets);
+      const fname = `${conn?.name.toLowerCase().replace(/\s+/g, '_') ?? 'veritabani'}.xlsx`;
+      downloadBinaryFile(fname, bytes);
+      const msg = t('transfer.excelExported', { count: sheets.length });
+      setDoneMsg(msg);
+      pushToast('success', msg);
+    } finally {
+      setGenerating(false);
+    }
+  };
+
+  const handleExportSqlite = async () => {
+    if (!activeConnectionId) return;
+    const targetPath = await window.pardusDb.dialog.saveSqliteFile();
+    if (!targetPath) return;
+
+    setGenerating(true);
+    setDoneMsg(null);
+    try {
+      const schema = allTables[0]?.schema ?? 'main';
+      const res = await window.pardusDb.db.exportToSqliteFile(
+        activeConnectionId,
+        schema,
+        allTables.map((tb) => tb.name),
+        targetPath,
+      );
+      const msg = t('transfer.completed', {
+        tables: res.tablesTransferred,
+        rows: res.rowsTransferred,
+      });
+      setDoneMsg(msg);
+      pushToast('success', msg);
     } finally {
       setGenerating(false);
     }
@@ -93,76 +167,159 @@ export const BackupDumpModal: React.FC = () => {
             </Dialog.Close>
           </div>
 
-          <div className="mt-4 space-y-3 text-xs">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-4">
-                <label className="inline-flex items-center gap-1.5 cursor-pointer text-text-primary">
-                  <input
-                    type="checkbox"
-                    checked={includeSchema}
-                    onChange={(e) => setIncludeSchema(e.target.checked)}
-                  />
-                  <span>{t('backup.includeSchema')}</span>
-                </label>
-                <label className="inline-flex items-center gap-1.5 cursor-pointer text-text-primary">
-                  <input
-                    type="checkbox"
-                    checked={includeData}
-                    onChange={(e) => setIncludeData(e.target.checked)}
-                  />
-                  <span>{t('backup.includeData')}</span>
-                </label>
-              </div>
-
+          {/* Format Seçici */}
+          <div className="mt-3 grid grid-cols-3 gap-2 text-xs">
+            {[
+              { id: 'sql' as const, icon: <FileCode2 className="w-3.5 h-3.5" />, label: 'SQL (.sql)' },
+              { id: 'excel' as const, icon: <FileSpreadsheet className="w-3.5 h-3.5" />, label: 'Excel (.xlsx)' },
+              { id: 'sqlite' as const, icon: <Database className="w-3.5 h-3.5" />, label: 'SQLite (.db)' },
+            ].map((item) => (
               <button
+                key={item.id}
                 type="button"
-                disabled={generating || (!includeSchema && !includeData)}
-                onClick={() => void handleGenerate()}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-accent hover:bg-accent-hover text-slate-950 font-semibold disabled:opacity-40"
+                onClick={() => {
+                  setDoneMsg(null);
+                  setFormat(item.id);
+                }}
+                className={`flex items-center justify-center gap-1.5 py-2 rounded-lg border font-medium transition-colors ${
+                  format === item.id
+                    ? 'bg-accent/15 border-accent text-accent'
+                    : 'bg-canvas border-border text-text-secondary hover:text-text-primary'
+                }`}
               >
-                {generating && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                {t('backup.generate')}
+                {item.icon}
+                {item.label}
               </button>
-            </div>
+            ))}
+          </div>
 
-            {dumpSql ? (
-              <pre className="max-h-80 overflow-auto rounded-lg border border-border bg-canvas p-3 font-mono text-[11px] text-text-primary whitespace-pre-wrap">
-                {dumpSql}
-              </pre>
-            ) : (
-              <p className="py-10 text-center text-text-muted border border-dashed border-border rounded-lg">
-                {t('backup.hint', { count: allTables.length })}
-              </p>
+          <div className="mt-4 space-y-3 text-xs">
+            {format === 'sql' && (
+              <>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-4">
+                    <label className="inline-flex items-center gap-1.5 cursor-pointer text-text-primary">
+                      <input
+                        type="checkbox"
+                        checked={includeSchema}
+                        onChange={(e) => setIncludeSchema(e.target.checked)}
+                      />
+                      <span>{t('backup.includeSchema')}</span>
+                    </label>
+                    <label className="inline-flex items-center gap-1.5 cursor-pointer text-text-primary">
+                      <input
+                        type="checkbox"
+                        checked={includeData}
+                        onChange={(e) => setIncludeData(e.target.checked)}
+                      />
+                      <span>{t('backup.includeData')}</span>
+                    </label>
+                  </div>
+
+                  <button
+                    type="button"
+                    disabled={generating || (!includeSchema && !includeData)}
+                    onClick={() => void handleGenerateSql()}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-accent hover:bg-accent-hover text-slate-950 font-semibold disabled:opacity-40"
+                  >
+                    {generating && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                    {t('backup.generate')}
+                  </button>
+                </div>
+
+                {dumpSql ? (
+                  <pre className="max-h-72 overflow-auto rounded-lg border border-border bg-canvas p-3 font-mono text-[11px] text-text-primary whitespace-pre-wrap">
+                    {dumpSql}
+                  </pre>
+                ) : (
+                  <p className="py-8 text-center text-text-muted border border-dashed border-border rounded-lg">
+                    {t('backup.hint', { count: allTables.length })}
+                  </p>
+                )}
+              </>
+            )}
+
+            {format === 'excel' && (
+              <div className="rounded-lg border border-border bg-canvas p-5 text-center space-y-3">
+                <p className="text-text-secondary">
+                  {t('transfer.excelAllTablesDesc', { count: allTables.length })}
+                </p>
+                <button
+                  type="button"
+                  disabled={generating || allTables.length === 0}
+                  onClick={() => void handleExportExcel()}
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-md bg-accent hover:bg-accent-hover text-slate-950 font-semibold disabled:opacity-40"
+                >
+                  {generating ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <FileSpreadsheet className="w-4 h-4" />
+                  )}
+                  {t('transfer.downloadExcel')}
+                </button>
+              </div>
+            )}
+
+            {format === 'sqlite' && (
+              <div className="rounded-lg border border-border bg-canvas p-5 text-center space-y-3">
+                <p className="text-text-secondary">
+                  {t('transfer.sqliteExportDesc', { count: allTables.length })}
+                </p>
+                <button
+                  type="button"
+                  disabled={generating || allTables.length === 0}
+                  onClick={() => void handleExportSqlite()}
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-md bg-accent hover:bg-accent-hover text-slate-950 font-semibold disabled:opacity-40"
+                >
+                  {generating ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <Database className="w-4 h-4" />
+                  )}
+                  {t('transfer.saveAsSqlite')}
+                </button>
+              </div>
+            )}
+
+            {doneMsg && (
+              <div className="rounded-lg border border-success/30 bg-success/10 p-2.5 flex items-center gap-2 text-success">
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span>{doneMsg}</span>
+              </div>
             )}
           </div>
 
           <div className="mt-4 pt-3 border-t border-border flex items-center justify-between text-xs">
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                disabled={!dumpSql}
-                onClick={() => void handleCopy()}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-border bg-elevated hover:bg-canvas text-text-primary disabled:opacity-40"
-              >
-                {copied ? <Check className="w-3.5 h-3.5 text-success" /> : <Copy className="w-3.5 h-3.5" />}
-                {copied ? t('diagram.copied') : t('diagram.copySql')}
-              </button>
-              <button
-                type="button"
-                disabled={!dumpSql}
-                onClick={() =>
-                  downloadBlob(
-                    `${conn?.name.toLowerCase().replace(/\s+/g, '_') ?? 'yedek'}.sql`,
-                    dumpSql,
-                    'text/sql;charset=utf-8',
-                  )
-                }
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-border bg-elevated hover:bg-canvas text-text-primary disabled:opacity-40"
-              >
-                <Download className="w-3.5 h-3.5" />
-                {t('diagram.exportSql')}
-              </button>
-            </div>
+            {format === 'sql' ? (
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={!dumpSql}
+                  onClick={() => void handleCopy()}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-border bg-elevated hover:bg-canvas text-text-primary disabled:opacity-40"
+                >
+                  {copied ? <Check className="w-3.5 h-3.5 text-success" /> : <Copy className="w-3.5 h-3.5" />}
+                  {copied ? t('diagram.copied') : t('diagram.copySql')}
+                </button>
+                <button
+                  type="button"
+                  disabled={!dumpSql}
+                  onClick={() =>
+                    downloadBlob(
+                      `${conn?.name.toLowerCase().replace(/\s+/g, '_') ?? 'yedek'}.sql`,
+                      dumpSql,
+                      'text/sql;charset=utf-8',
+                    )
+                  }
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-border bg-elevated hover:bg-canvas text-text-primary disabled:opacity-40"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  {t('diagram.exportSql')}
+                </button>
+              </div>
+            ) : (
+              <div />
+            )}
 
             <button
               type="button"

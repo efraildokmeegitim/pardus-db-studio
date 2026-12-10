@@ -9,6 +9,8 @@ import type {
   TableInfo,
   TableRowsOptions,
   TableRowsResult,
+  TransferResult,
+  TransferTableSummary,
 } from '../src/types/database';
 
 export interface PardusDbApi {
@@ -64,6 +66,29 @@ export interface PardusDbApi {
       pkColumn: string,
       pkValues: unknown[],
     ) => Promise<number>;
+    inspectSqliteFile: (filePath: string) => Promise<TransferTableSummary[]>;
+    transferFromSqlite: (
+      filePath: string,
+      targetConnectionId: string,
+      targetSchema: string,
+      tableNames: string[],
+      createIfMissing?: boolean,
+    ) => Promise<TransferResult>;
+    exportToSqliteFile: (
+      sourceConnectionId: string,
+      sourceSchema: string,
+      tableNames: string[],
+      targetFilePath: string,
+    ) => Promise<TransferResult>;
+    listTablesForConnection: (sourceConnectionId: string) => Promise<TransferTableSummary[]>;
+    transferFromConnection: (
+      sourceConnectionId: string,
+      sourceSchema: string,
+      targetConnectionId: string,
+      targetSchema: string,
+      tableNames: string[],
+      createIfMissing?: boolean,
+    ) => Promise<TransferResult>;
     createSampleSqlite: () => Promise<ConnectionConfig>;
   };
   dialog: {
@@ -100,6 +125,43 @@ const api: PardusDbApi = {
       ipcRenderer.invoke('db:insertRow', connectionId, schema, table, values),
     deleteRows: (connectionId, schema, table, pkColumn, pkValues) =>
       ipcRenderer.invoke('db:deleteRows', connectionId, schema, table, pkColumn, pkValues),
+    inspectSqliteFile: (filePath) => ipcRenderer.invoke('db:inspectSqliteFile', filePath),
+    transferFromSqlite: (filePath, targetConnectionId, targetSchema, tableNames, createIfMissing) =>
+      ipcRenderer.invoke(
+        'db:transferFromSqlite',
+        filePath,
+        targetConnectionId,
+        targetSchema,
+        tableNames,
+        createIfMissing,
+      ),
+    exportToSqliteFile: (sourceConnectionId, sourceSchema, tableNames, targetFilePath) =>
+      ipcRenderer.invoke(
+        'db:exportToSqliteFile',
+        sourceConnectionId,
+        sourceSchema,
+        tableNames,
+        targetFilePath,
+      ),
+    listTablesForConnection: (sourceConnectionId) =>
+      ipcRenderer.invoke('db:listTablesForConnection', sourceConnectionId),
+    transferFromConnection: (
+      sourceConnectionId,
+      sourceSchema,
+      targetConnectionId,
+      targetSchema,
+      tableNames,
+      createIfMissing,
+    ) =>
+      ipcRenderer.invoke(
+        'db:transferFromConnection',
+        sourceConnectionId,
+        sourceSchema,
+        targetConnectionId,
+        targetSchema,
+        tableNames,
+        createIfMissing,
+      ),
     createSampleSqlite: () => ipcRenderer.invoke('db:createSampleSqlite'),
   },
   dialog: {

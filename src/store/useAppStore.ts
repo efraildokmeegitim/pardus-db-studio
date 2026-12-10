@@ -84,6 +84,7 @@ interface AppState {
   editingConnection: ConnectionConfig | null;
   commandPaletteOpen: boolean;
   backupModalOpen: boolean;
+  universalImportOpen: boolean;
   schemaSearchOpen: boolean;
   toasts: ToastItem[];
   queryHistory: QueryHistoryItem[];
@@ -100,6 +101,7 @@ interface AppState {
   closeConnectionModal: () => void;
   setCommandPaletteOpen: (open: boolean) => void;
   setBackupModalOpen: (open: boolean) => void;
+  setUniversalImportOpen: (open: boolean) => void;
   setSchemaSearchOpen: (open: boolean) => void;
   pushToast: (type: ToastItem['type'], message: string) => void;
   dismissToast: (id: string) => void;
@@ -183,6 +185,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   editingConnection: null,
   commandPaletteOpen: false,
   backupModalOpen: false,
+  universalImportOpen: false,
   schemaSearchOpen: false,
   toasts: [],
   queryHistory: loadStoredJson<QueryHistoryItem[]>('pardus-query-history', []),
@@ -225,6 +228,8 @@ export const useAppStore = create<AppState>((set, get) => ({
   setCommandPaletteOpen: (commandPaletteOpen) => set({ commandPaletteOpen }),
 
   setBackupModalOpen: (backupModalOpen) => set({ backupModalOpen }),
+
+  setUniversalImportOpen: (universalImportOpen) => set({ universalImportOpen }),
 
   setSchemaSearchOpen: (schemaSearchOpen) => set({ schemaSearchOpen }),
 

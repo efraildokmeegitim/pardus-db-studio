@@ -19,6 +19,8 @@ import type {
   TableInfo,
   TableRowsOptions,
   TableRowsResult,
+  TransferResult,
+  TransferTableSummary,
   WorkerRequest,
   WorkerResponse,
 } from '../src/types/database';
@@ -277,6 +279,87 @@ function registerIpcHandlers(): void {
         table,
         pkColumn,
         pkValues,
+      });
+    },
+  );
+
+  ipcMain.handle('db:inspectSqliteFile', async (_event, filePath: string) => {
+    return sendWorkerRequest<TransferTableSummary[]>({
+      action: 'inspectSqliteFile',
+      filePath,
+    });
+  });
+
+  ipcMain.handle(
+    'db:transferFromSqlite',
+    async (
+      _event,
+      filePath: string,
+      targetConnectionId: string,
+      targetSchema: string,
+      tableNames: string[],
+      createIfMissing = true,
+    ) => {
+      return sendWorkerRequest<TransferResult>({
+        action: 'transferFromSqlite',
+        filePath,
+        connectionId: targetConnectionId,
+        targetSchema,
+        tableNames,
+        createIfMissing,
+      });
+    },
+  );
+
+  ipcMain.handle(
+    'db:exportToSqliteFile',
+    async (
+      _event,
+      sourceConnectionId: string,
+      sourceSchema: string,
+      tableNames: string[],
+      targetFilePath: string,
+    ) => {
+      return sendWorkerRequest<TransferResult>({
+        action: 'exportToSqliteFile',
+        connectionId: sourceConnectionId,
+        schema: sourceSchema,
+        tableNames,
+        filePath: targetFilePath,
+      });
+    },
+  );
+
+  ipcMain.handle('db:listTablesForConnection', async (_event, sourceConnectionId: string) => {
+    const stored = connectionStore.getWithSecret(sourceConnectionId);
+    if (!stored) throw new Error('Kaynak bağlantı bulunamadı');
+    return sendWorkerRequest<TransferTableSummary[]>({
+      action: 'listTablesForConfig',
+      config: stored,
+    });
+  });
+
+  ipcMain.handle(
+    'db:transferFromConnection',
+    async (
+      _event,
+      sourceConnectionId: string,
+      sourceSchema: string,
+      targetConnectionId: string,
+      targetSchema: string,
+      tableNames: string[],
+      createIfMissing = true,
+    ) => {
+      const stored = connectionStore.getWithSecret(sourceConnectionId);
+      if (!stored) throw new Error('Kaynak bağlantı bulunamadı');
+      return sendWorkerRequest<TransferResult>({
+        action: 'transferBetweenConnections',
+        config: stored,
+        schema: sourceSchema,
+        connectionId: targetConnectionId,
+        targetSchema,
+        tableNames,
+        createIfMissing,
       });
     },
   );

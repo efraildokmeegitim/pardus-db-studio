@@ -102,6 +102,18 @@ export interface TableRowsResult {
   executionTimeMs: number;
 }
 
+export interface TransferTableSummary {
+  schema: string;
+  name: string;
+  rowCount: number;
+}
+
+export interface TransferResult {
+  tablesTransferred: number;
+  rowsTransferred: number;
+  errors: string[];
+}
+
 export type WorkerAction =
   | 'testConnection'
   | 'connect'
@@ -116,7 +128,12 @@ export type WorkerAction =
   | 'fetchTableRows'
   | 'updateCell'
   | 'insertRow'
-  | 'deleteRows';
+  | 'deleteRows'
+  | 'inspectSqliteFile'
+  | 'transferFromSqlite'
+  | 'exportToSqliteFile'
+  | 'listTablesForConfig'
+  | 'transferBetweenConnections';
 
 export interface WorkerRequest {
   requestId: string;
@@ -136,6 +153,10 @@ export interface WorkerRequest {
   targetColumn?: string;
   newValue?: unknown;
   values?: Record<string, unknown>;
+  tableNames?: string[];
+  targetSchema?: string;
+  targetDriver?: DbDriverType;
+  createIfMissing?: boolean;
 }
 
 export interface WorkerResponse<T = unknown> {
