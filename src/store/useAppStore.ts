@@ -63,6 +63,7 @@ interface AppState {
   theme: ThemeMode;
   locale: Locale;
   sidebarCollapsed: boolean;
+  ribbonCollapsed: boolean;
   searchQuery: string;
 
   connections: ConnectionConfig[];
@@ -90,6 +91,7 @@ interface AppState {
   toggleTheme: () => void;
   setLocale: (locale: Locale) => void;
   toggleSidebar: () => void;
+  toggleRibbon: () => void;
   setSearchQuery: (q: string) => void;
 
   openConnectionModal: (editing?: ConnectionConfig | null) => void;
@@ -112,6 +114,7 @@ interface AppState {
   loadColumnsForTable: (connectionId: string, schema: string, table: string) => Promise<void>;
   openTableTab: (connectionId: string, schema: string, table: string) => Promise<void>;
   openSqlTab: (connectionId?: string, initialSql?: string, initialMode?: 'code' | 'visual') => void;
+  openAndRunSqlTab: (connectionId: string, title: string, sql: string) => Promise<void>;
   openDiagramTab: (connectionId?: string, schema?: string) => void;
   openDashboardTab: (connectionId?: string) => void;
   updateSqlText: (tabId: string, sql: string) => void;
@@ -154,6 +157,8 @@ export const useAppStore = create<AppState>((set, get) => ({
   theme: getInitialTheme(),
   locale: getInitialLocale(),
   sidebarCollapsed: false,
+  ribbonCollapsed:
+    typeof localStorage !== 'undefined' && localStorage.getItem('pardus-ribbon-collapsed') === '1',
   searchQuery: '',
 
   connections: [],
@@ -194,6 +199,15 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   toggleSidebar: () => set((s) => ({ sidebarCollapsed: !s.sidebarCollapsed })),
+
+  toggleRibbon: () =>
+    set((s) => {
+      const next = !s.ribbonCollapsed;
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem('pardus-ribbon-collapsed', next ? '1' : '0');
+      }
+      return { ribbonCollapsed: next };
+    }),
 
   setSearchQuery: (searchQuery) => set({ searchQuery }),
 
@@ -471,6 +485,32 @@ export const useAppStore = create<AppState>((set, get) => ({
         },
       },
     }));
+  },
+
+  openAndRunSqlTab: async (connectionId, title, sql) => {
+    const tabId = `sql:${crypto.randomUUID()}`;
+    const nextTab: WorkspaceTab = {
+      id: tabId,
+      type: 'sql',
+      title,
+      connectionId,
+    };
+    set((s) => ({
+      tabs: [...s.tabs, nextTab],
+      activeTabId: tabId,
+      sqlTabsState: {
+        ...s.sqlTabsState,
+        [tabId]: {
+          sql,
+          mode: 'code',
+          isRunning: false,
+          activeQueryId: null,
+          result: null,
+          error: null,
+        },
+      },
+    }));
+    await get().runSqlInTab(tabId, sql);
   },
 
   updateSqlText: (tabId, sql) => {

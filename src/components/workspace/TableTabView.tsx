@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import * as Dialog from '@radix-ui/react-dialog';
 import {
   BarChart3,
   ChevronLeft,
@@ -13,7 +12,6 @@ import {
   Search,
   Table2,
   Trash2,
-  X,
 } from 'lucide-react';
 import { useT } from '../../i18n';
 import { useAppStore } from '../../store/useAppStore';
@@ -26,6 +24,7 @@ import {
 } from '../../utils/exportData';
 import { ColumnStatsBar } from '../datagrid/ColumnStatsBar';
 import { DataGrid } from '../datagrid/DataGrid';
+import { SmartRecordFormModal } from '../datagrid/SmartRecordFormModal';
 
 interface TableTabViewProps {
   connectionId: string;
@@ -51,8 +50,11 @@ export const TableTabView: React.FC<TableTabViewProps> = ({ connectionId, schema
   const [filterText, setFilterText] = useState('');
   const [selectedPkValues, setSelectedPkValues] = useState<Set<unknown>>(new Set());
 
-  const [insertOpen, setInsertOpen] = useState(false);
-  const [insertDraft, setInsertDraft] = useState<Record<string, string>>({});
+  const [formState, setFormState] = useState<{
+    open: boolean;
+    mode: 'create' | 'edit';
+    initialValues?: Record<string, unknown>;
+  }>({ open: false, mode: 'create' });
 
   const columns = columnsByTable[`${schema}.${table}`] ?? [];
   const fks = (foreignKeysBySchema[schema] ?? []).filter((fk) => fk.sourceTable === table);
@@ -132,20 +134,23 @@ export const TableTabView: React.FC<TableTabViewProps> = ({ connectionId, schema
     pushToast('success', t('tableView.rowsDeleted'));
   };
 
-  const handleInsertSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const values: Record<string, unknown> = {};
-    for (const col of columns) {
-      const raw = insertDraft[col.name];
-      if (raw !== undefined && raw !== '') {
-        values[col.name] = raw === 'NULL' ? null : raw;
+  const handleFormSubmit = async (values: Record<string, unknown>) => {
+    if (formState.mode === 'create') {
+      await window.pardusDb.db.insertRow(connectionId, schema, table, values);
+      await loadRows();
+      pushToast('success', t('tableView.rowInserted'));
+      return;
+    }
+    if (!pkCol || !formState.initialValues) return;
+    const pkVal = formState.initialValues[pkCol];
+    for (const [colName, val] of Object.entries(values)) {
+      if (colName === pkCol) continue;
+      if (formState.initialValues[colName] !== val) {
+        await window.pardusDb.db.updateCell(connectionId, schema, table, pkCol, pkVal, colName, val);
       }
     }
-    await window.pardusDb.db.insertRow(connectionId, schema, table, values);
-    setInsertOpen(false);
-    setInsertDraft({});
     await loadRows();
-    pushToast('success', t('tableView.rowInserted'));
+    pushToast('success', t('tableView.cellUpdated'));
   };
 
   const totalCount = rowsResult?.totalCount ?? 0;
@@ -239,10 +244,7 @@ export const TableTabView: React.FC<TableTabViewProps> = ({ connectionId, schema
 
               <button
                 type="button"
-                onClick={() => {
-                  setInsertDraft({});
-                  setInsertOpen(true);
-                }}
+                onClick={() => setFormState({ open: true, mode: 'create' })}
                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-accent/15 hover:bg-accent/25 border border-accent/30 text-accent font-medium"
               >
                 <Plus className="w-3.5 h-3.5" />
@@ -382,6 +384,9 @@ export const TableTabView: React.FC<TableTabViewProps> = ({ connectionId, schema
               onUpdateCell={handleUpdateCell}
               selectedPkValues={selectedPkValues}
               onToggleSelectRow={handleToggleSelectRow}
+              onEditRowInForm={(row) =>
+                setFormState({ open: true, mode: 'edit', initialValues: row })
+              }
             />
           )}
         </div>
@@ -487,66 +492,18 @@ export const TableTabView: React.FC<TableTabViewProps> = ({ connectionId, schema
         </div>
       )}
 
-      {/* Yeni Satır Ekleme Modalı */}
-      <Dialog.Root open={insertOpen} onOpenChange={setInsertOpen}>
-        <Dialog.Portal>
-          <Dialog.Overlay className="fixed inset-0 bg-black/60 z-40" />
-          <Dialog.Content className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-full max-w-md rounded-xl border border-border bg-surface p-5 shadow-2xl">
-            <div className="flex items-center justify-between pb-3 border-b border-border">
-              <Dialog.Title className="text-sm font-semibold text-text-primary">
-                {t('tableView.insertTitle')} — {table}
-              </Dialog.Title>
-              <Dialog.Close asChild>
-                <button
-                  type="button"
-                  className="p-1 rounded text-text-muted hover:text-text-primary hover:bg-elevated"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </Dialog.Close>
-            </div>
-
-            <form onSubmit={handleInsertSubmit} className="mt-3 space-y-3 text-xs">
-              <p className="text-[11px] text-text-muted">{t('tableView.insertEmptyHint')}</p>
-              <div className="max-h-72 overflow-y-auto space-y-2.5 pr-1">
-                {columns.map((col) => (
-                  <div key={col.name}>
-                    <label className="flex items-center justify-between mb-1 text-text-secondary font-mono">
-                      <span>{col.name}</span>
-                      <span className="text-[10px] text-text-muted">{col.dataType}</span>
-                    </label>
-                    <input
-                      type="text"
-                      value={insertDraft[col.name] ?? ''}
-                      onChange={(e) =>
-                        setInsertDraft((prev) => ({ ...prev, [col.name]: e.target.value }))
-                      }
-                      placeholder={col.isAutoIncrement ? 'AUTO' : col.defaultValue ?? 'NULL'}
-                      className="w-full rounded-md border border-border bg-canvas px-2.5 py-1.5 font-mono text-text-primary placeholder:text-text-muted focus:outline-none focus:border-accent"
-                    />
-                  </div>
-                ))}
-              </div>
-
-              <div className="pt-3 border-t border-border flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setInsertOpen(false)}
-                  className="px-3 py-1.5 rounded-md text-text-secondary hover:bg-elevated"
-                >
-                  {t('common.cancel')}
-                </button>
-                <button
-                  type="submit"
-                  className="px-3.5 py-1.5 rounded-md bg-accent hover:bg-accent-hover text-slate-950 font-semibold"
-                >
-                  {t('common.save')}
-                </button>
-              </div>
-            </form>
-          </Dialog.Content>
-        </Dialog.Portal>
-      </Dialog.Root>
+      {/* İlişki Farkındalıklı Akıllı Veri Giriş / Düzenleme Formu */}
+      <SmartRecordFormModal
+        open={formState.open}
+        mode={formState.mode}
+        connectionId={connectionId}
+        schema={schema}
+        table={table}
+        columns={columns}
+        initialValues={formState.initialValues}
+        onSubmit={handleFormSubmit}
+        onClose={() => setFormState((p) => ({ ...p, open: false }))}
+      />
     </main>
   );
 };

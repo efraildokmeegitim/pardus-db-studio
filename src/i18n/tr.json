@@ -205,6 +205,36 @@
     "liveSql": "Canlı SQL Önizleme",
     "transferToEditor": "SQL Editörüne Aktar"
   },
+  "ribbon": {
+    "home": "Giriş",
+    "query": "Sorgu",
+    "design": "Tasarım (ER)",
+    "data": "Veri",
+    "view": "Görünüm",
+    "collapse": "Ribbon'u Daralt",
+    "expand": "Ribbon'u Genişlet",
+    "sampleDb": "Örnek SQLite",
+    "readyQueries": "Hazır Sorgular",
+    "toggleSidebar": "Kenar Çubuğu",
+    "noOpenTabs": "Açık sekme yok — Ribbon veya sol menüden bir nesne açın"
+  },
+  "readyQueries": {
+    "title": "Otomatik Hazır Sorgular",
+    "cat_all": "Tümü",
+    "cat_join": "İlişkili (JOIN)",
+    "cat_analytics": "Analitik",
+    "cat_summary": "Özet",
+    "cat_preview": "Önizleme",
+    "openInEditor": "Editörde Aç"
+  },
+  "form": {
+    "createTitle": "Yeni Kayıt Formu",
+    "editTitle": "Kaydı Formda Düzenle",
+    "subtitle": "Yabancı anahtar ilişkileri otomatik yüklenir ve alan tipleri doğrulanır.",
+    "loadingRelations": "İlişkili tablo kayıtları yükleniyor...",
+    "selectRelated": "-- İlişkili kayıt seçin --",
+    "requiredError": "'{{field}}' alanı zorunludur."
+  },
   "dashboard": {
     "tabTitle": "Özet",
     "relations": "İlişkiler (FK)",

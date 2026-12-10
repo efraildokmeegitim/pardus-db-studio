@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useT } from '../../i18n';
 import { useAppStore } from '../../store/useAppStore';
+import { generateReadyQueries } from '../../utils/readyQueries';
 
 interface PaletteItem {
   id: string;
@@ -33,11 +34,14 @@ export const CommandPalette: React.FC = () => {
     activeConnectionId,
     connections,
     tablesBySchema,
+    columnsByTable,
+    foreignKeysBySchema,
     savedSnippets,
     locale,
     openConnectionModal,
     createAndConnectSample,
     openSqlTab,
+    openAndRunSqlTab,
     openDiagramTab,
     openDashboardTab,
     openTableTab,
@@ -165,6 +169,28 @@ export const CommandPalette: React.FC = () => {
           onSelect: () => openSqlTab(activeConnectionId, snip.sql),
         });
       }
+
+      const activeConn = connections.find((c) => c.id === activeConnectionId);
+      const allTbls = Object.values(tablesBySchema).flat();
+      const allFks = Object.values(foreignKeysBySchema).flat();
+      const readyList = generateReadyQueries(
+        activeConn?.driver ?? 'sqlite',
+        allTbls,
+        columnsByTable,
+        allFks,
+      );
+      for (const rq of readyList.slice(0, 12)) {
+        items.push({
+          id: rq.id,
+          label: rq.title,
+          sublabel: rq.description,
+          group: t('ribbon.readyQueries'),
+          icon: <FileCode2 className="w-4 h-4 text-accent" />,
+          onSelect: () => {
+            void openAndRunSqlTab(activeConnectionId, rq.title, rq.sql);
+          },
+        });
+      }
     }
 
     return items;
@@ -172,10 +198,13 @@ export const CommandPalette: React.FC = () => {
     activeConnectionId,
     connections,
     tablesBySchema,
+    columnsByTable,
+    foreignKeysBySchema,
     savedSnippets,
     locale,
     t,
     openSqlTab,
+    openAndRunSqlTab,
     openDiagramTab,
     openDashboardTab,
     openTableTab,

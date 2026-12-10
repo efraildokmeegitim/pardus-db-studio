@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   AlertCircle,
   AlertTriangle,
@@ -12,10 +12,12 @@ import {
   Link2,
   Play,
   ShieldCheck,
+  Sparkles,
   Table2,
 } from 'lucide-react';
 import { useT } from '../../i18n';
 import { useAppStore } from '../../store/useAppStore';
+import { generateReadyQueries, type ReadyQueryCategory } from '../../utils/readyQueries';
 import { analyzeSchemaHealth } from '../../utils/schemaAdvisor';
 import { buildSelectPreviewQuery } from '../../utils/sqlExplain';
 
@@ -30,8 +32,11 @@ export const DatabaseDashboard: React.FC<{ connectionId: string }> = ({ connecti
     foreignKeysBySchema,
     openTableTab,
     openSqlTab,
+    openAndRunSqlTab,
     openDiagramTab,
   } = useAppStore();
+
+  const [readyFilter, setReadyFilter] = useState<'all' | ReadyQueryCategory>('all');
 
   const conn = connections.find((c) => c.id === connectionId);
   const state = connectionStates[connectionId];
@@ -56,6 +61,19 @@ export const DatabaseDashboard: React.FC<{ connectionId: string }> = ({ connecti
   const health = useMemo(
     () => analyzeSchemaHealth(conn?.driver ?? 'sqlite', allTables, columnsByTable, allFks),
     [conn?.driver, allTables, columnsByTable, allFks],
+  );
+
+  const readyQueries = useMemo(
+    () => generateReadyQueries(conn?.driver ?? 'sqlite', allTables, columnsByTable, allFks),
+    [conn?.driver, allTables, columnsByTable, allFks],
+  );
+
+  const filteredReadyQueries = useMemo(
+    () =>
+      readyFilter === 'all'
+        ? readyQueries
+        : readyQueries.filter((q) => q.category === readyFilter),
+    [readyQueries, readyFilter],
   );
 
   const scoreColor =
@@ -237,6 +255,80 @@ export const DatabaseDashboard: React.FC<{ connectionId: string }> = ({ connecti
               ))}
             </ul>
           )}
+        </section>
+
+        {/* Otomatik Hazır Sorgular Kataloğu */}
+        <section className="rounded-xl border border-border bg-surface overflow-hidden">
+          <div className="px-4 py-3 border-b border-border bg-elevated/30 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-accent" />
+              <h2 className="text-sm font-semibold text-text-primary">
+                {t('readyQueries.title')}
+              </h2>
+              <span className="text-xs font-mono text-text-muted tabular-nums">
+                ({filteredReadyQueries.length})
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1 text-[11px]">
+              {(['all', 'join', 'analytics', 'summary', 'preview'] as const).map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setReadyFilter(cat)}
+                  className={`px-2.5 py-1 rounded-full border transition-colors ${
+                    readyFilter === cat
+                      ? 'bg-accent/15 border-accent text-accent font-medium'
+                      : 'bg-canvas border-border text-text-secondary hover:text-text-primary'
+                  }`}
+                >
+                  {t(`readyQueries.cat_${cat}`)}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 p-4">
+            {filteredReadyQueries.slice(0, 12).map((rq) => (
+              <div
+                key={rq.id}
+                className="rounded-lg border border-border bg-canvas/60 p-3 flex flex-col justify-between gap-2.5 hover:border-accent/40 transition-colors"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-text-primary truncate">
+                      {rq.title}
+                    </span>
+                    <span className="px-1.5 py-0.5 rounded bg-elevated text-[10px] font-mono uppercase text-fk-cyan shrink-0">
+                      {rq.category}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-text-secondary mt-1">{rq.description}</p>
+                  <pre className="mt-2 rounded border border-border/70 bg-surface p-2 font-mono text-[10px] text-text-muted line-clamp-3 overflow-hidden">
+                    {rq.sql}
+                  </pre>
+                </div>
+
+                <div className="flex items-center justify-end gap-1.5 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => openSqlTab(connectionId, rq.sql)}
+                    className="px-2.5 py-1 rounded border border-border bg-elevated hover:bg-surface text-text-primary text-[11px]"
+                  >
+                    {t('readyQueries.openInEditor')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void openAndRunSqlTab(connectionId, rq.title, rq.sql)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-accent hover:bg-accent-hover text-slate-950 font-semibold text-[11px]"
+                  >
+                    <Play className="w-3 h-3 fill-current" />
+                    {t('sqlEditor.run')}
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
         </section>
 
         {/* Tablo Envanteri */}

@@ -6,7 +6,7 @@ import {
   type ColumnDef,
 } from '@tanstack/react-table';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { ArrowDown, ArrowUp, ArrowUpDown, CheckSquare, Maximize2, Square } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, CheckSquare, FileEdit, Maximize2, Square } from 'lucide-react';
 import type { QueryColumn } from '../../types/database';
 import { useT } from '../../i18n';
 import { CellDetailModal } from './CellDetailModal';
@@ -22,6 +22,7 @@ interface DataGridProps {
   onUpdateCell?: (pkValue: unknown, columnName: string, newValue: unknown) => Promise<void>;
   selectedPkValues?: Set<unknown>;
   onToggleSelectRow?: (pkValue: unknown) => void;
+  onEditRowInForm?: (row: Record<string, unknown>) => void;
 }
 
 function formatDisplayValue(val: unknown): string {
@@ -41,6 +42,7 @@ export const DataGrid: React.FC<DataGridProps> = ({
   onUpdateCell,
   selectedPkValues,
   onToggleSelectRow,
+  onEditRowInForm,
 }) => {
   const t = useT();
   const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -69,20 +71,32 @@ export const DataGrid: React.FC<DataGridProps> = ({
           const pkVal = row.original[primaryKeyColumn];
           const isSelected = selectedPkValues?.has(pkVal) ?? false;
           return (
-            <button
-              type="button"
-              onClick={() => onToggleSelectRow(pkVal)}
-              className="p-0.5 text-text-muted hover:text-accent"
-            >
-              {isSelected ? (
-                <CheckSquare className="w-3.5 h-3.5 text-accent" />
-              ) : (
-                <Square className="w-3.5 h-3.5" />
+            <div className="flex items-center justify-center gap-1">
+              <button
+                type="button"
+                onClick={() => onToggleSelectRow(pkVal)}
+                className="p-0.5 text-text-muted hover:text-accent"
+              >
+                {isSelected ? (
+                  <CheckSquare className="w-3.5 h-3.5 text-accent" />
+                ) : (
+                  <Square className="w-3.5 h-3.5" />
+                )}
+              </button>
+              {onEditRowInForm && (
+                <button
+                  type="button"
+                  title={t('form.editTitle')}
+                  onClick={() => onEditRowInForm(row.original)}
+                  className="p-0.5 text-text-muted hover:text-pk-gold"
+                >
+                  <FileEdit className="w-3.5 h-3.5" />
+                </button>
               )}
-            </button>
+            </div>
           );
         },
-        size: 36,
+        size: onEditRowInForm ? 56 : 36,
       });
     }
 
@@ -127,9 +141,11 @@ export const DataGrid: React.FC<DataGridProps> = ({
     primaryKeyColumn,
     selectedPkValues,
     onToggleSelectRow,
+    onEditRowInForm,
     orderBy,
     orderDir,
     onSort,
+    t,
   ]);
 
   const table = useReactTable({

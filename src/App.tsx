@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { ShieldAlert } from 'lucide-react';
 import { Sidebar } from './components/layout/Sidebar';
+import { RibbonMenu } from './components/layout/RibbonMenu';
 import { TabBar } from './components/layout/TabBar';
 import { StatusBar } from './components/layout/StatusBar';
 import { Workspace } from './components/workspace/Workspace';
@@ -62,6 +63,8 @@ export const App: React.FC = () => {
           <span>{t('app.productionWarning', { name: activeConn.name })}</span>
         </div>
       )}
+
+      <RibbonMenu />
 
       <div className="flex-1 flex min-h-0">
         <Sidebar />

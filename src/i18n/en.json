@@ -205,6 +205,36 @@
     "liveSql": "Live SQL Preview",
     "transferToEditor": "Open in SQL Editor"
   },
+  "ribbon": {
+    "home": "Home",
+    "query": "Query",
+    "design": "Design (ER)",
+    "data": "Data",
+    "view": "View",
+    "collapse": "Collapse Ribbon",
+    "expand": "Expand Ribbon",
+    "sampleDb": "Sample SQLite",
+    "readyQueries": "Ready Queries",
+    "toggleSidebar": "Sidebar",
+    "noOpenTabs": "No open tabs — pick a table or action from the Ribbon"
+  },
+  "readyQueries": {
+    "title": "Auto-Generated Ready Queries",
+    "cat_all": "All",
+    "cat_join": "Joins",
+    "cat_analytics": "Analytics",
+    "cat_summary": "Summary",
+    "cat_preview": "Preview",
+    "openInEditor": "Open in Editor"
+  },
+  "form": {
+    "createTitle": "New Record Form",
+    "editTitle": "Edit Record in Form",
+    "subtitle": "Foreign key relations are loaded automatically with type-aware controls.",
+    "loadingRelations": "Loading related table records...",
+    "selectRelated": "-- Select related record --",
+    "requiredError": "Field '{{field}}' is required."
+  },
   "dashboard": {
     "tabTitle": "Overview",
     "relations": "Relations (FK)",
