@@ -4,6 +4,7 @@ import {
   AlertCircle,
   ArrowLeftRight,
   CheckCircle2,
+  ClipboardPaste,
   Database,
   FileCode2,
   FileSpreadsheet,
@@ -61,6 +62,8 @@ export const UniversalImportModal: React.FC = () => {
   const [newTableName, setNewTableName] = useState('');
   const [existingTable, setExistingTable] = useState('');
   const [colMapping, setColMapping] = useState<Record<string, string>>({});
+  const [showPasteArea, setShowPasteArea] = useState(false);
+  const [rawText, setRawText] = useState('');
 
   // 2. SQL Script state
   const [sqlFileName, setSqlFileName] = useState('');
@@ -124,6 +127,37 @@ export const UniversalImportModal: React.FC = () => {
           setColMapping(autoMapColumns(data.headers, columnsByTable[`${targetSchema}.${tgt}`] ?? []));
         }
       }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    }
+  };
+
+  const handleParseRawText = () => {
+    const trimmed = rawText.trim();
+    if (!trimmed) return;
+    resetFeedback();
+    try {
+      const normalizedJson = trimmed.startsWith('{') ? `[${trimmed}]` : trimmed;
+      const data =
+        trimmed.startsWith('[') || trimmed.startsWith('{')
+          ? parseJsonText(normalizedJson)
+          : parseCsvText(trimmed);
+      if (data.headers.length === 0 || data.rows.length === 0) {
+        throw new Error(t('importModal.emptyFile'));
+      }
+      setFileName(trimmed.startsWith('[') || trimmed.startsWith('{') ? 'pasted.json' : 'pasted.csv');
+      if (!newTableName.trim()) {
+        setNewTableName('yapistirilan_veri');
+      }
+      setSheetNames(['Metin']);
+      setSelectedSheet('Metin');
+      setSheetsMap({ Metin: data });
+      if (targetTables[0]) {
+        const tgt = existingTable || targetTables[0].name;
+        setExistingTable(tgt);
+        setColMapping(autoMapColumns(data.headers, columnsByTable[`${targetSchema}.${tgt}`] ?? []));
+      }
+      setShowPasteArea(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     }
@@ -371,18 +405,54 @@ export const UniversalImportModal: React.FC = () => {
           <div className="mt-4 space-y-3 text-xs">
             {tab === 'file' && (
               <>
-                <label className="flex items-center justify-center gap-2 rounded-lg border-2 border-dashed border-border hover:border-accent/60 bg-canvas/60 p-4 cursor-pointer">
-                  <Upload className="w-4 h-4 text-accent" />
-                  <span className="text-text-secondary">
-                    {fileName || t('transfer.pickExcelCsvJson')}
-                  </span>
-                  <input
-                    type="file"
-                    accept=".xlsx,.xls,.ods,.csv,.json"
-                    onChange={(e) => void handlePickTabularFile(e)}
-                    className="hidden"
-                  />
-                </label>
+                <div className="flex items-stretch gap-2">
+                  <label className="flex-1 flex items-center justify-center gap-2 rounded-lg border-2 border-dashed border-border hover:border-accent/60 bg-canvas/60 p-4 cursor-pointer">
+                    <Upload className="w-4 h-4 text-accent" />
+                    <span className="text-text-secondary">
+                      {fileName || t('transfer.pickExcelCsvJson')}
+                    </span>
+                    <input
+                      type="file"
+                      accept=".xlsx,.xls,.ods,.csv,.json"
+                      onChange={(e) => void handlePickTabularFile(e)}
+                      className="hidden"
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setShowPasteArea((prev) => !prev)}
+                    className={`flex items-center gap-1.5 px-3 rounded-lg border text-xs font-medium transition-colors ${
+                      showPasteArea
+                        ? 'bg-accent/15 border-accent text-accent'
+                        : 'bg-canvas border-border text-text-secondary hover:text-text-primary'
+                    }`}
+                  >
+                    <ClipboardPaste className="w-3.5 h-3.5" />
+                    <span>{t('transfer.pasteRaw')}</span>
+                  </button>
+                </div>
+
+                {showPasteArea && (
+                  <div className="space-y-2 rounded-lg border border-border bg-canvas/70 p-3">
+                    <textarea
+                      rows={5}
+                      value={rawText}
+                      onChange={(e) => setRawText(e.target.value)}
+                      placeholder={t('transfer.pastePlaceholder')}
+                      className="w-full rounded border border-border bg-panel px-2.5 py-2 font-mono text-[11px] text-text-primary focus:outline-none focus:border-accent"
+                    />
+                    <div className="flex justify-end">
+                      <button
+                        type="button"
+                        onClick={handleParseRawText}
+                        disabled={!rawText.trim()}
+                        className="px-3 py-1.5 rounded bg-accent text-white font-medium hover:bg-accent-hover disabled:opacity-40"
+                      >
+                        {t('transfer.parseText')}
+                      </button>
+                    </div>
+                  </div>
+                )}
 
                 {activeTabular && (
                   <div className="space-y-3">
@@ -392,7 +462,19 @@ export const UniversalImportModal: React.FC = () => {
                           <label className="block mb-1 text-text-muted">{t('transfer.sheetLabel')}</label>
                           <select
                             value={selectedSheet}
-                            onChange={(e) => setSelectedSheet(e.target.value)}
+                            onChange={(e) => {
+                              const nextSheet = e.target.value;
+                              setSelectedSheet(nextSheet);
+                              const nextData = sheetsMap[nextSheet];
+                              if (nextData && existingTable) {
+                                setColMapping(
+                                  autoMapColumns(
+                                    nextData.headers,
+                                    columnsByTable[`${targetSchema}.${existingTable}`] ?? [],
+                                  ),
+                                );
+                              }
+                            }}
                             className="w-full rounded border border-border bg-canvas px-2 py-1.5 text-text-primary"
                           >
                             {sheetNames.map((sn) => (
@@ -428,28 +510,57 @@ export const UniversalImportModal: React.FC = () => {
                         />
                       </div>
                     ) : (
-                      <div>
-                        <label className="block mb-1 text-text-muted">{t('transfer.targetTable')}</label>
-                        <select
-                          value={existingTable}
-                          onChange={(e) => {
-                            const tbl = e.target.value;
-                            setExistingTable(tbl);
-                            setColMapping(
-                              autoMapColumns(
-                                activeTabular.headers,
-                                columnsByTable[`${targetSchema}.${tbl}`] ?? [],
-                              ),
-                            );
-                          }}
-                          className="w-full rounded border border-border bg-canvas px-2 py-1.5 font-mono text-text-primary"
-                        >
-                          {targetTables.map((tb) => (
-                            <option key={tb.name} value={tb.name}>
-                              {tb.name}
-                            </option>
-                          ))}
-                        </select>
+                      <div className="space-y-2">
+                        <div>
+                          <label className="block mb-1 text-text-muted">{t('transfer.targetTable')}</label>
+                          <select
+                            value={existingTable}
+                            onChange={(e) => {
+                              const tbl = e.target.value;
+                              setExistingTable(tbl);
+                              setColMapping(
+                                autoMapColumns(
+                                  activeTabular.headers,
+                                  columnsByTable[`${targetSchema}.${tbl}`] ?? [],
+                                ),
+                              );
+                            }}
+                            className="w-full rounded border border-border bg-canvas px-2 py-1.5 font-mono text-text-primary"
+                          >
+                            {targetTables.map((tb) => (
+                              <option key={tb.name} value={tb.name}>
+                                {tb.name}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+
+                        {existingTable && (
+                          <div className="max-h-36 overflow-y-auto rounded border border-border bg-canvas/60 p-2 space-y-1.5">
+                            {activeTabular.headers.map((srcCol) => (
+                              <div key={srcCol} className="grid grid-cols-2 items-center gap-2 text-[11px]">
+                                <span className="truncate font-mono text-text-secondary">{srcCol}</span>
+                                <select
+                                  value={colMapping[srcCol] ?? ''}
+                                  onChange={(e) =>
+                                    setColMapping((prev) => ({
+                                      ...prev,
+                                      [srcCol]: e.target.value,
+                                    }))
+                                  }
+                                  className="rounded border border-border bg-panel px-2 py-1 font-mono text-text-primary"
+                                >
+                                  <option value="">{t('importModal.skipColumn')}</option>
+                                  {(columnsByTable[`${targetSchema}.${existingTable}`] ?? []).map((col) => (
+                                    <option key={col.name} value={col.name}>
+                                      {col.name}
+                                    </option>
+                                  ))}
+                                </select>
+                              </div>
+                            ))}
+                          </div>
+                        )}
                       </div>
                     )}
 
@@ -457,6 +568,39 @@ export const UniversalImportModal: React.FC = () => {
                       {t('importModal.rowsDetected', { count: activeTabular.rows.length })} ·{' '}
                       {activeTabular.headers.length} {t('sidebar.columns')}
                     </p>
+
+                    <div className="rounded border border-border bg-canvas/50 overflow-hidden">
+                      <div className="px-2.5 py-1 bg-canvas border-b border-border text-[10px] font-semibold uppercase tracking-wider text-text-muted">
+                        {t('transfer.previewRows', { count: Math.min(5, activeTabular.rows.length) })}
+                      </div>
+                      <div className="overflow-x-auto max-h-36">
+                        <table className="w-full text-left font-mono text-[11px]">
+                          <thead className="bg-canvas/80 text-text-muted">
+                            <tr>
+                              {activeTabular.headers.map((h) => (
+                                <th key={h} className="px-2 py-1 border-b border-border whitespace-nowrap">
+                                  {h}
+                                </th>
+                              ))}
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {activeTabular.rows.slice(0, 5).map((row, rIdx) => (
+                              <tr key={rIdx} className="border-b border-border/50 last:border-b-0">
+                                {activeTabular.headers.map((h) => (
+                                  <td
+                                    key={h}
+                                    className="px-2 py-1 text-text-secondary whitespace-nowrap max-w-[160px] truncate"
+                                  >
+                                    {row[h] === null || row[h] === undefined ? '' : String(row[h])}
+                                  </td>
+                                ))}
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
                   </div>
                 )}
               </>
