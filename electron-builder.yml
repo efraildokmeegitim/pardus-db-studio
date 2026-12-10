@@ -1,0 +1,33 @@
+appId: tr.org.pardus.dbstudio
+productName: Pardus DB Studio
+copyright: Copyright © 2026 Pardus DB Studio
+directories:
+  output: release
+  buildResources: build
+files:
+  - dist/**/*
+  - dist-electron/**/*
+  - package.json
+linux:
+  target:
+    - deb
+    - AppImage
+  category: Development
+  icon: build/icon.png
+  desktop:
+    entry:
+      Name: Pardus DB Studio
+      Comment: Gelişmiş Veritabanı Yönetimi ve Görsel ER Diyagram Stüdyosu
+      Categories: Development;Database;
+      StartupWMClass: pardus-db-studio
+deb:
+  depends:
+    - libgtk-3-0
+    - libnotify4
+    - libnss3
+    - libxss1
+    - libxtst6
+    - xdg-utils
+    - libatspi2.0-0
+    - libuuid1
+    - libsecret-1-0

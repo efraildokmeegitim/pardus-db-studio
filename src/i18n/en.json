@@ -1,0 +1,88 @@
+{
+  "app": {
+    "name": "Pardus DB Studio",
+    "subtitle": "High-performance database management and visual ER design studio"
+  },
+  "common": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "edit": "Edit",
+    "close": "Close",
+    "connect": "Connect",
+    "disconnect": "Disconnect",
+    "refresh": "Refresh",
+    "search": "Search...",
+    "loading": "Loading...",
+    "error": "Error",
+    "success": "Success"
+  },
+  "sidebar": {
+    "connections": "Connections",
+    "newConnection": "New Connection",
+    "objectExplorer": "Object Explorer",
+    "schemas": "Schemas",
+    "tables": "Tables",
+    "views": "Views",
+    "columns": "Columns",
+    "noConnections": "No saved connections yet.",
+    "searchPlaceholder": "Search tables or columns... (Ctrl+P)",
+    "collapse": "Collapse Sidebar",
+    "expand": "Expand Sidebar"
+  },
+  "connection": {
+    "modalTitleNew": "New Database Connection",
+    "modalTitleEdit": "Edit Connection",
+    "name": "Connection Name",
+    "namePlaceholder": "e.g. Local PostgreSQL",
+    "driver": "Database Engine",
+    "environment": "Environment Tag",
+    "envLocal": "Local",
+    "envStaging": "Staging",
+    "envProduction": "Production",
+    "host": "Host",
+    "port": "Port",
+    "database": "Database",
+    "username": "Username",
+    "password": "Password",
+    "passwordKeepHint": "Leave blank to keep existing password",
+    "ssl": "Use SSL / TLS Encrypted Connection",
+    "sqliteFile": "SQLite File Path",
+    "browseFile": "Browse",
+    "newFile": "Create New",
+    "testConnection": "Test Connection",
+    "testing": "Testing...",
+    "testSuccess": "Connection succeeded ({{ms}} ms)",
+    "testFailed": "Connection failed: {{error}}"
+  },
+  "welcome": {
+    "title": "Welcome to Pardus DB Studio",
+    "description": "Built for Pardus Linux with a non-blocking async query engine and drag-and-drop visual ER diagram studio.",
+    "createConnection": "Create New Connection",
+    "launchSample": "Start with Sample SQLite Database",
+    "recentConnections": "Saved Connections",
+    "phaseBadge": "Phase 1 — Core Engine & Schema Explorer"
+  },
+  "tableView": {
+    "columnsTitle": "Column Structure",
+    "relationsTitle": "Foreign Key Relations",
+    "colName": "Column",
+    "colType": "Data Type",
+    "colKeys": "Keys",
+    "colNullable": "Nullable",
+    "colDefault": "Default",
+    "colRef": "Reference",
+    "yes": "Yes",
+    "no": "No",
+    "noRelations": "No foreign key relations defined on this table.",
+    "phase2Hint": "Virtualized Data Grid and Monaco SQL Editor will be enabled in Phase 2."
+  },
+  "statusBar": {
+    "disconnected": "Disconnected",
+    "connected": "Connected",
+    "connecting": "Connecting...",
+    "themeDark": "Dark Theme",
+    "themeLight": "Light Theme",
+    "tasksRunning": "{{count}} background task(s)"
+  }
+}

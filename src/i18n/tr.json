@@ -1,0 +1,88 @@
+{
+  "app": {
+    "name": "Pardus DB Studio",
+    "subtitle": "Yüksek performanslı veritabanı yönetimi ve görsel ER tasarım stüdyosu"
+  },
+  "common": {
+    "save": "Kaydet",
+    "cancel": "İptal",
+    "delete": "Sil",
+    "edit": "Düzenle",
+    "close": "Kapat",
+    "connect": "Bağlan",
+    "disconnect": "Bağlantıyı Kes",
+    "refresh": "Yenile",
+    "search": "Ara...",
+    "loading": "Yükleniyor...",
+    "error": "Hata",
+    "success": "Başarılı"
+  },
+  "sidebar": {
+    "connections": "Bağlantılar",
+    "newConnection": "Yeni Bağlantı",
+    "objectExplorer": "Nesne Gezgini",
+    "schemas": "Şemalar",
+    "tables": "Tablolar",
+    "views": "Görünümler",
+    "columns": "Kolonlar",
+    "noConnections": "Henüz kayıtlı bağlantı yok.",
+    "searchPlaceholder": "Tablo veya kolon ara... (Ctrl+P)",
+    "collapse": "Kenar Çubuğunu Daralt",
+    "expand": "Kenar Çubuğunu Genişlet"
+  },
+  "connection": {
+    "modalTitleNew": "Yeni Veritabanı Bağlantısı",
+    "modalTitleEdit": "Bağlantıyı Düzenle",
+    "name": "Bağlantı Adı",
+    "namePlaceholder": "Örn: Pardus Yerel PostgreSQL",
+    "driver": "Veritabanı Türü",
+    "environment": "Ortam Etiketi",
+    "envLocal": "Yerel",
+    "envStaging": "Test",
+    "envProduction": "Üretim",
+    "host": "Sunucu (Host)",
+    "port": "Port",
+    "database": "Veritabanı",
+    "username": "Kullanıcı Adı",
+    "password": "Şifre",
+    "passwordKeepHint": "Değiştirmek istemiyorsanız boş bırakın",
+    "ssl": "SSL / TLS Şifreli Bağlantı Kullan",
+    "sqliteFile": "SQLite Dosya Yolu",
+    "browseFile": "Dosya Seç",
+    "newFile": "Yeni Oluştur",
+    "testConnection": "Bağlantıyı Test Et",
+    "testing": "Test ediliyor...",
+    "testSuccess": "Bağlantı başarılı ({{ms}} ms)",
+    "testFailed": "Bağlantı başarısız: {{error}}"
+  },
+  "welcome": {
+    "title": "Pardus DB Studio'ya Hoş Geldiniz",
+    "description": "Pardus için sıfırdan tasarlanmış; kilitlenmeyen asenkron sorgu motoru ve sürükle-bırak ER diyagram stüdyosu.",
+    "createConnection": "Yeni Bağlantı Oluştur",
+    "launchSample": "Örnek SQLite Veritabanı ile Başla",
+    "recentConnections": "Kayıtlı Bağlantılar",
+    "phaseBadge": "Faz 1 — Çekirdek Motor & Şema Gezgini"
+  },
+  "tableView": {
+    "columnsTitle": "Kolon Yapısı",
+    "relationsTitle": "Yabancı Anahtar İlişkileri",
+    "colName": "Kolon",
+    "colType": "Veri Tipi",
+    "colKeys": "Anahtarlar",
+    "colNullable": "Boş (NULL)",
+    "colDefault": "Varsayılan",
+    "colRef": "Referans",
+    "yes": "Evet",
+    "no": "Hayır",
+    "noRelations": "Bu tabloda tanımlı yabancı anahtar ilişkisi yok.",
+    "phase2Hint": "Veri ızgarası (Data Grid) ve SQL editörü Faz 2'de aktif olacaktır."
+  },
+  "statusBar": {
+    "disconnected": "Bağlı değil",
+    "connected": "Bağlı",
+    "connecting": "Bağlanıyor...",
+    "themeDark": "Koyu Tema",
+    "themeLight": "Açık Tema",
+    "tasksRunning": "{{count}} arka plan görevi"
+  }
+}
