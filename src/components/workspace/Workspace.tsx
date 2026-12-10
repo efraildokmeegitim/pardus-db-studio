@@ -2,6 +2,7 @@ import React from 'react';
 import { Database, Plus, Sparkles } from 'lucide-react';
 import { useT } from '../../i18n';
 import { useAppStore } from '../../store/useAppStore';
+import { DiagramCanvas } from '../diagram/DiagramCanvas';
 import { SqlEditorTab } from '../editor/SqlEditorTab';
 import { TableTabView } from './TableTabView';
 
@@ -90,6 +91,16 @@ export const Workspace: React.FC = () => {
 
   if (activeTab.type === 'sql') {
     return <SqlEditorTab key={activeTab.id} tabId={activeTab.id} />;
+  }
+
+  if (activeTab.type === 'diagram') {
+    return (
+      <DiagramCanvas
+        key={activeTab.id}
+        connectionId={activeTab.connectionId}
+        schema={activeTab.schema ?? 'main'}
+      />
+    );
   }
 
   return (

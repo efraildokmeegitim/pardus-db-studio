@@ -77,6 +77,7 @@ interface AppState {
   loadColumnsForTable: (connectionId: string, schema: string, table: string) => Promise<void>;
   openTableTab: (connectionId: string, schema: string, table: string) => Promise<void>;
   openSqlTab: (connectionId?: string) => void;
+  openDiagramTab: (connectionId?: string, schema?: string) => void;
   updateSqlText: (tabId: string, sql: string) => void;
   runSqlInTab: (tabId: string, sqlOverride?: string) => Promise<void>;
   cancelSqlInTab: (tabId: string) => Promise<void>;
@@ -310,6 +311,29 @@ export const useAppStore = create<AppState>((set, get) => ({
     if (!get().columnsByTable[key]) {
       await get().loadColumnsForTable(connectionId, schema, table);
     }
+  },
+
+  openDiagramTab: (connectionId, schema) => {
+    const targetConnId = connectionId ?? get().activeConnectionId;
+    if (!targetConnId) return;
+    const targetSchema = schema ?? get().schemas[0]?.name ?? 'main';
+    const tabId = `diagram:${targetConnId}:${targetSchema}`;
+    const existing = get().tabs.find((t) => t.id === tabId);
+    if (existing) {
+      set({ activeTabId: tabId });
+      return;
+    }
+    const nextTab: WorkspaceTab = {
+      id: tabId,
+      type: 'diagram',
+      title: `ER: ${targetSchema}`,
+      connectionId: targetConnId,
+      schema: targetSchema,
+    };
+    set((s) => ({
+      tabs: [...s.tabs, nextTab],
+      activeTabId: tabId,
+    }));
   },
 
   openSqlTab: (connectionId) => {

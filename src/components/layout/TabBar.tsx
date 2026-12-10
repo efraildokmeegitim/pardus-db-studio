@@ -1,12 +1,19 @@
 import React from 'react';
-import { FileCode2, Plus, Table2, X } from 'lucide-react';
+import { FileCode2, GitFork, Plus, Table2, X } from 'lucide-react';
 import { useT } from '../../i18n';
 import { useAppStore } from '../../store/useAppStore';
 
 export const TabBar: React.FC = () => {
   const t = useT();
-  const { tabs, activeTabId, activeConnectionId, setActiveTab, closeTab, openSqlTab } =
-    useAppStore();
+  const {
+    tabs,
+    activeTabId,
+    activeConnectionId,
+    setActiveTab,
+    closeTab,
+    openSqlTab,
+    openDiagramTab,
+  } = useAppStore();
 
   return (
     <div className="h-11 border-b border-border bg-surface flex items-center justify-between px-2 gap-2 shrink-0">
@@ -28,6 +35,8 @@ export const TabBar: React.FC = () => {
               >
                 {tab.type === 'sql' ? (
                   <FileCode2 className="w-3.5 h-3.5 text-pk-gold shrink-0" />
+                ) : tab.type === 'diagram' ? (
+                  <GitFork className="w-3.5 h-3.5 text-fk-cyan shrink-0" />
                 ) : (
                   <Table2 className="w-3.5 h-3.5 text-accent shrink-0" />
                 )}
@@ -49,14 +58,24 @@ export const TabBar: React.FC = () => {
       </div>
 
       {activeConnectionId && (
-        <button
-          type="button"
-          onClick={() => openSqlTab(activeConnectionId)}
-          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-border bg-elevated hover:bg-canvas text-xs font-medium text-text-primary shrink-0"
-        >
-          <Plus className="w-3.5 h-3.5 text-accent" />
-          {t('sqlEditor.newSqlTab')}
-        </button>
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => openDiagramTab(activeConnectionId)}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-border bg-elevated hover:bg-canvas text-xs font-medium text-text-primary shrink-0"
+          >
+            <GitFork className="w-3.5 h-3.5 text-fk-cyan" />
+            {t('diagram.openDiagram')}
+          </button>
+          <button
+            type="button"
+            onClick={() => openSqlTab(activeConnectionId)}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-border bg-elevated hover:bg-canvas text-xs font-medium text-text-primary shrink-0"
+          >
+            <Plus className="w-3.5 h-3.5 text-accent" />
+            {t('sqlEditor.newSqlTab')}
+          </button>
+        </div>
       )}
     </div>
   );

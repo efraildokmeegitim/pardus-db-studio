@@ -105,6 +105,28 @@
     "emptyResult": "Sorgu sonuç döndürmedi.",
     "placeholderHint": "-- SQL sorgunuzu yazın ve Ctrl+Enter ile çalıştırın"
   },
+  "diagram": {
+    "openDiagram": "ER Diyagramı",
+    "newTable": "Yeni Tablo",
+    "autoLayout": "Otomatik Hizala",
+    "previewDdl": "SQL Önizle ve Uygula",
+    "dragHint": "İlişki kurmak için bir kolonun sağından diğerinin soluna sürükleyin",
+    "inspectorTitle": "Tablo Özellikleri",
+    "tableName": "Tablo Adı",
+    "tableColor": "Renk Etiketi",
+    "addColumn": "Kolon Ekle",
+    "deleteDraftTable": "Taslak Tabloyu Sil",
+    "relationModalTitle": "İlişki Yapılandırması",
+    "relationType": "İlişki Türü",
+    "nmJunctionHint": "N:M ilişki için otomatik '{{junction}}' ara tablosu oluşturulacaktır.",
+    "createRelation": "İlişki Kur",
+    "ddlPreviewTitle": "Üretilen SQL DDL Betiği",
+    "noPendingDdl": "Diyagramda veritabanına uygulanacak yeni değişiklik bulunmuyor.",
+    "copySql": "SQL Kopyala",
+    "copied": "Kopyalandı",
+    "exportSql": ".sql İndir",
+    "applyToDb": "Canlı Veritabanına Uygula"
+  },
   "statusBar": {
     "disconnected": "Bağlı değil",
     "connected": "Bağlı",

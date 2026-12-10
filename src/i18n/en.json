@@ -105,6 +105,28 @@
     "emptyResult": "Query returned no rows.",
     "placeholderHint": "-- Write your SQL query and press Ctrl+Enter to execute"
   },
+  "diagram": {
+    "openDiagram": "ER Diagram",
+    "newTable": "New Table",
+    "autoLayout": "Auto Layout",
+    "previewDdl": "Preview & Apply SQL",
+    "dragHint": "Drag from a column's right handle to another column's left handle to link",
+    "inspectorTitle": "Table Inspector",
+    "tableName": "Table Name",
+    "tableColor": "Color Tag",
+    "addColumn": "Add Column",
+    "deleteDraftTable": "Delete Draft Table",
+    "relationModalTitle": "Configure Relationship",
+    "relationType": "Cardinality",
+    "nmJunctionHint": "A junction table '{{junction}}' will be generated automatically for N:M.",
+    "createRelation": "Create Relation",
+    "ddlPreviewTitle": "Generated SQL DDL Script",
+    "noPendingDdl": "No pending schema changes to apply.",
+    "copySql": "Copy SQL",
+    "copied": "Copied",
+    "exportSql": "Export .sql",
+    "applyToDb": "Apply to Database"
+  },
   "statusBar": {
     "disconnected": "Disconnected",
     "connected": "Connected",
