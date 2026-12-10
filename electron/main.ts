@@ -96,7 +96,7 @@ function createMainWindow(): void {
     },
   });
 
-  const devUrl = process.env.VITE_DEV_SERVER_URL || 'http://localhost:5173';
+  const devUrl = process.env.VITE_DEV_SERVER_URL || 'http://localhost:5188';
   if (!app.isPackaged) {
     mainWindow.loadURL(devUrl);
   } else {
